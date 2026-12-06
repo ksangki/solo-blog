@@ -24,7 +24,7 @@ git checkout main   # 마지막 코드
 | ch08 | 8장 트렌드 기록 | 임베딩으로 주별 주제 묶기, `/trends` 화면 |
 | ch09 | 9장 운영 | 비용·약관, 키 관리, 고장 났을 때 보는 곳 |
 
-장별로 바뀐 파일과 실행 결과는 [docs/chapters.md](docs/chapters.md)에 있습니다.
+장별로 바뀐 파일과 실행 결과는 [docs/chapters.md](docs/chapters.md)에, 매일 돌기 시작한 뒤의 운영(비용, 키 관리, 고장 났을 때 보는 곳)은 [docs/operations.md](docs/operations.md)에 있습니다.
 
 ## 시작하기
 
@@ -79,7 +79,7 @@ MOCK_AI=1 node scripts/write.mjs --dry-run     # Gemini 대신 fixtures/ai 의 �
 | `GEMINI_MODEL`, `GEMINI_LIGHT_MODEL` | Variable(선택) | 모델 이름을 바꿀 때만 |
 | `PUBLISH_MODE` | Variable(선택) | `draft`로 두면 초안으로 저장 |
 
-예약 실행은 몇십 분에서 몇 시간까지 늦게 시작할 수 있고, 저장소에 60일 동안 활동이 없으면 예약이 꺼집니다. Actions 탭에서 수동 실행(dry_run 선택 가능)도 할 수 있습니다.
+예약 실행은 몇십 분에서 몇 시간까지 늦게 시작할 수 있고, 공개 저장소에 60일 동안 활동이 없으면 예약이 꺼집니다. Actions 탭에서 수동 실행(dry_run 선택 가능)도 할 수 있습니다.
 
 ## 트렌드 기록 (8장부터)
 
@@ -99,7 +99,7 @@ node scripts/trends.mjs --week 2026-11-30   # 그 날짜가 든 주
 - **Supabase Free**: 일정 기간 쓰지 않으면 프로젝트가 일시 중지될 수 있습니다.
 - **GitHub Actions**: 공개 저장소는 무료입니다. 비공개 저장소는 월 사용 시간 한도가 있습니다.
 
-조건은 바뀔 수 있으니, 시작하기 전에 각 서비스의 최신 약관을 직접 확인하세요.
+조건은 바뀔 수 있으니, 시작하기 전에 각 서비스의 최신 약관을 직접 확인하세요. 자세한 내용은 [docs/operations.md](docs/operations.md)에 있습니다.
 
 ## 라이선스
 
