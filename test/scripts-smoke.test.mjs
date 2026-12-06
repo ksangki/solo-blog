@@ -1,0 +1,26 @@
+// 연습 모드(MOCK_AI=1)와 --dry-run 으로 스크립트를 실제로 돌려 봅니다. DB도 키도 인터넷도 쓰지 않습니다.
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
+
+const root = path.join(import.meta.dirname, '..');
+const env = { PATH: process.env.PATH, SKIP_ENV_FILE: '1', MOCK_AI: '1' };
+
+function run(script, extraEnv = {}) {
+  return execFileSync(process.execPath, [path.join('scripts', script), '--dry-run'], { cwd: root, env: { ...env, ...extraEnv }, encoding: 'utf8' });
+}
+
+test('collect --dry-run 이 연습 피드를 읽는다', () => {
+  assert.match(run('collect.mjs'), /중복 제거 후 11건/);
+});
+
+test('write --dry-run 이 고정 응답으로 글을 만든다', () => {
+  const out = run('write.mjs');
+  assert.match(out, /고른 글: Postgres에서 벡터 검색 인덱스를/);
+  assert.match(out, /제목: 벡터 검색 인덱스, 만들기 전에 맞춰 둘 것들/);
+});
+
+test('PUBLISH_MODE=draft 면 초안으로 만든다', () => {
+  assert.match(run('write.mjs', { PUBLISH_MODE: 'draft' }), /슬러그: .+ \(draft\)/);
+});

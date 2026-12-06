@@ -46,6 +46,17 @@ npm run build    # 배포용 빌드
 
 `.env.example`을 `.env.local`로 복사해 값을 채우고, `npm run check-db`로 확인합니다. 환경 변수가 없으면 화면은 `content/posts`의 샘플 글을 보여 줍니다.
 
+## 바로 공개할지, 보고 공개할지 (4장부터)
+
+`PUBLISH_MODE`로 고릅니다. 비워 두면 `published`(쓰자마자 공개)입니다. AI가 쓴 글을 사람이 읽기 전에 내보내는 것이 불안하면 `draft`로 두세요. 글은 초안으로 저장되어 화면에 나오지 않고, 읽어 본 뒤 직접 공개합니다.
+
+```bash
+npm run publish                  # 초안 목록
+npm run publish -- <슬러그>      # 그 글 공개
+```
+
+Supabase 화면의 Table Editor에서 `posts`의 `status`를 `published`로 바꿔도 됩니다(`published_at`도 채움).
+
 ## 비용과 약관
 
 이 저장소는 무료 등급만으로 따라 할 수 있게 만들었습니다. 다만 무료 등급에는 조건이 있습니다.

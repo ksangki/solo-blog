@@ -181,7 +181,7 @@ npx supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio
 
 ### 본문이 인용할 코드
 
-- `scripts/lib/feeds.mjs:12-25`: `normalizeUrl`. 해시와 `utm_`만 떼고 쿼리는 남기는 이유(주석 12-14행).
+- `scripts/lib/feeds.mjs:12-26`: `normalizeUrl`. 해시와 `utm_`만 떼고 쿼리는 남기는 이유(주석 12-14행).
 - `scripts/lib/feeds.mjs:6-10`: `MIN_EXCERPT = 80`과 확인 페이지 문구.
 - `scripts/lib/feeds.mjs:61-73`: `dedupe`. 주소 또는 제목(공백·문장 부호 무시)이 같으면 먼저 온 것만.
 - `scripts/lib/feeds.mjs:79-95`: 내려받기는 `fetch`(15초 제한), 읽기는 rss-parser.
@@ -237,3 +237,115 @@ select source, count(*), sum(case when has_excerpt then 1 else 0 end) from trend
 ```
 
 실제 공개 피드로 `--dry-run`(DB 없이, 2026-12-06 실행): `중복 제거 후 40건, 새 글 40건 (발췌 있음 40, 발췌 없음 0)`, 피드마다 20건씩. 글 제목은 날마다 바뀌므로 싣지 않습니다.
+
+## ch04: 첫 글
+
+### 바꾼 파일
+
+| 파일 | 내용 |
+|------|------|
+| `scripts/write.mjs` | 후보 읽기 → 발췌 있는 것만 → 고르기 → 쓰기 → 저장. `PUBLISH_MODE`(published 기본, draft)에 따라 상태를 정함 |
+| `scripts/publish.mjs` | 초안 목록 보기, `npm run publish -- <슬러그>`로 초안 공개 |
+| `scripts/lib/ai.mjs` | `fetch`로 Gemini OpenAI 호환 주소 호출. 연습 모드면 `fixtures/ai/<task>.txt` |
+| `scripts/lib/prompts.mjs` | 고르기·쓰기 프롬프트(모든 프롬프트를 이 파일에) |
+| `scripts/lib/post.mjs` | AI 답 읽기(`parsePick`, `parsePost`), `makeSlug`, `publishMode` |
+| `fixtures/ai/pick.txt`, `fixtures/ai/write.txt` | 연습용 고정 응답. `write.txt`에는 6·7장에서 잡을 문제를 일부러 넣음 |
+| `test/post.test.mjs`, `test/scripts-smoke.test.mjs` | 답 읽기 테스트, 연습 모드로 스크립트를 실제로 돌리는 테스트 |
+| `.env.example` | `GEMINI_API_KEY`, `GEMINI_MODEL`, `GEMINI_LIGHT_MODEL`, `PUBLISH_MODE` |
+
+모델 기본값: 글쓰기 `gemini-3.8-flash`, 고르기 `gemini-3.5-flash-lite`. 둘 다 환경 변수로 바꿉니다.
+
+`fixtures/ai/write.txt`에 일부러 넣은 문제(6·7장 재료): 메타 선언("이번 글에서는 ... 살펴보겠습니다"), 금칙 표현("혁신적인", "주목할 만합니다"), "첫째/둘째/셋째" 열거, 원문에 없는 명령과 옵션(`pgvector-tune --memory-budget`), 원문에 없는 주소(`bench.vectorlab.dev`).
+
+### 본문이 인용할 코드
+
+- `scripts/write.mjs:36-42`: 발췌 있는 글만, 2건 미만이면 오늘은 쉼(exit 0).
+- `scripts/write.mjs:46-56`: 최근 7일 글 제목을 읽어 프롬프트에 넣음.
+- `scripts/write.mjs:56-69`: 고르기는 가벼운 모델. 답을 못 읽으면 앞의 두 건(경고를 남김).
+- `scripts/write.mjs:71-77`: 쓰기. 재료는 고른 글의 발췌뿐.
+- `scripts/lib/ai.mjs:6-12`: 주소와 모델 이름(환경 변수 우선).
+- `scripts/lib/ai.mjs:14-26`: 실제 호출 사이 최소 4초.
+- `scripts/lib/ai.mjs:34-57`: `chat`. 연습 모드 분기(35행), Bearer 인증(43행).
+- `scripts/lib/prompts.mjs:26-30`: 지어내지 말라는 시스템 프롬프트.
+- `scripts/lib/post.mjs:16-33`: 구분선 형식 답 읽기. 제목이나 본문이 없으면 오류.
+
+### 독자가 칠 명령과 출력
+
+```bash
+MOCK_AI=1 node scripts/write.mjs --dry-run   # DB 없이 연습
+```
+
+```text
+[작성] 후보 11건 중 발췌 있는 글 8건
+[작성] 최근 7일 글 0편과 겹치지 않게 씁니다
+[작성] 고른 글: Postgres에서 벡터 검색 인덱스를 처음 만들어 본 기록 / pgvector HNSW 인덱스에 메모리를 얼마나 줘야 하나 / 벡터 검색 결과가 이상할 때 먼저 볼 세 가지
+[작성] 주장: 벡터 검색의 품질은 인덱스를 만드는 순간보다 메모리와 임베딩 설정을 맞춰 두는 준비에서 갈립니다.
+[작성] 제목: 벡터 검색 인덱스, 만들기 전에 맞춰 둘 것들
+[작성] 슬러그: 2026-12-06-벡터-검색-인덱스-만들기-전에-맞춰-둘-것들 (published)
+[작성] 태그: pgvector, HNSW, 벡터 검색, Postgres / 본문 1032자
+[작성] --dry-run: DB에 쓰지 않았습니다. 본문 앞부분:
+이번 글에서는 벡터 검색과 관련된 세 가지 소식을 살펴보겠습니다. ...
+```
+
+(연습 모드 출력. 슬러그의 날짜는 실행한 날의 한국 날짜)
+
+로컬 DB에 저장(연습 모드, 실제 실행):
+
+```bash
+MOCK_AI=1 npm run collect
+MOCK_AI=1 npm run write
+npm run check-db
+```
+
+```text
+[작성] 최근 7일 글 1편과 겹치지 않게 씁니다
+...
+[작성] 저장했습니다: /blog/2026-12-06-벡터-검색-인덱스-만들기-전에-맞춰-둘-것들
+
+서비스 롤: 3편 (초안 포함)
+anon     : 2편 (화면에 보이는 글)
+```
+
+같은 날 연습 모드로 한 번 더 돌리면 고정 응답이라 제목과 슬러그가 같아서 저장이 실패합니다. 덮어쓰지 않고 실패로 알리게 한 것입니다(실제 실행).
+
+```text
+Error: 저장 실패: duplicate key value violates unique constraint "posts_slug_key"
+```
+
+### 사람이 보고 공개하기: `PUBLISH_MODE=draft`
+
+AI가 쓴 글을 사람 확인 없이 바로 공개하는 것이 기본(`published`)입니다. 불안하면 `PUBLISH_MODE=draft`로 두고, 읽어 본 뒤 직접 공개합니다. 공개하는 방법은 둘입니다.
+
+- Supabase 화면 → Table Editor → `posts`에서 그 글의 `status`를 `published`로 바꾸고 `published_at`을 채움
+- `npm run publish -- <슬러그>`
+
+로컬 DB(연습 모드, 실제 실행):
+
+```bash
+PUBLISH_MODE=draft MOCK_AI=1 npm run write
+npm run check-db
+npm run publish                 # 초안 목록
+npm run publish -- 2026-12-06-벡터-검색-인덱스-만들기-전에-맞춰-둘-것들
+npm run check-db
+```
+
+```text
+[작성] 슬러그: 2026-12-06-벡터-검색-인덱스-만들기-전에-맞춰-둘-것들 (draft)
+[작성] 저장했습니다: /blog/2026-12-06-벡터-검색-인덱스-만들기-전에-맞춰-둘-것들
+[작성] 초안입니다. 읽어 보고 공개하려면: npm run publish -- 2026-12-06-벡터-검색-인덱스-만들기-전에-맞춰-둘-것들
+서비스 롤: 3편 (초안 포함)
+anon     : 1편 (화면에 보이는 글)
+RLS 확인: anon에게는 published 글만 보입니다.
+
+[공개] 초안 2편
+  2026-12-06-벡터-검색-인덱스-만들기-전에-맞춰-둘-것들  벡터 검색 인덱스, 만들기 전에 맞춰 둘 것들
+  아직-공개하지-않은-초안  아직 공개하지 않은 초안
+[공개] 벡터 검색 인덱스, 만들기 전에 맞춰 둘 것들 → /blog/2026-12-06-벡터-검색-인덱스-만들기-전에-맞춰-둘-것들
+
+서비스 롤: 3편 (초안 포함)
+anon     : 2편 (화면에 보이는 글)
+```
+
+같은 슬러그로 한 번 더 공개하면 `[공개] 초안 중에 ... 가 없습니다.`와 함께 exit 1. `PUBLISH_MODE=drfat`처럼 잘못 쓰면 `PUBLISH_MODE 는 published 또는 draft 입니다(지금 값: drfat)` 오류로 멈춥니다(실제 실행).
+
+실제 Gemini로 돌리려면 `.env.local`에 `GEMINI_API_KEY`를 넣고 `MOCK_AI` 없이 `npm run write`. 저장소를 만들 때는 실제 호출을 하지 않았습니다(`docs/real-run-checklist.md`).
