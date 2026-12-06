@@ -7,7 +7,8 @@ import { getServiceDb } from './lib/db.mjs';
 import { fetchAllFeeds } from './lib/feeds.mjs';
 import { makeSlug, parsePick, parsePost, publishMode } from './lib/post.mjs';
 import { writeSummary } from './lib/summary.mjs';
-import { buildPickPrompt, buildWritePrompt, PICK_SYSTEM, WRITE_SYSTEM } from './lib/prompts.mjs';
+import { buildPickPrompt, buildRewritePrompt, buildWritePrompt, PICK_SYSTEM, WRITE_SYSTEM } from './lib/prompts.mjs';
+import { buildFixInstruction, checkStyle, describeProblems, problemCount } from './lib/style.mjs';
 
 const dryRun = process.argv.includes('--dry-run');
 // draft로 두면 글이 화면에 나가지 않고, npm run publish -- <슬러그> 로 직접 공개합니다.
@@ -74,13 +75,34 @@ console.log(`[작성] 고른 글: ${picked.map((c) => c.title).join(' / ')}`);
 console.log(`[작성] 주장: ${thesis}`);
 
 // 5. 쓰기: 고른 글의 발췌만 재료로 줍니다.
-const writeAnswer = await chat({
-  task: 'write',
-  model: MODELS.write,
-  system: WRITE_SYSTEM,
-  user: buildWritePrompt(picked, thesis, recentTitles),
-});
-const post = parsePost(writeAnswer);
+const writePrompt = buildWritePrompt(picked, thesis, recentTitles);
+const writeAnswer = await chat({ task: 'write', model: MODELS.write, system: WRITE_SYSTEM, user: writePrompt });
+let post = parsePost(writeAnswer);
+
+// 6. 문체 점검: 기준을 넘으면 교정 지시를 붙여 딱 한 번 다시 씁니다.
+let style = checkStyle(post.content);
+const firstProblems = style.problems;
+let rewritten = false;
+if (style.ok) {
+  console.log('[문체] 기준 통과');
+} else {
+  console.log(`[문체] 기준 초과: ${describeProblems(style.problems)}. 교정 지시를 붙여 한 번 다시 씁니다.`);
+  const rewriteAnswer = await chat({
+    task: 'rewrite',
+    model: MODELS.write,
+    system: WRITE_SYSTEM,
+    user: buildRewritePrompt(writePrompt, post, buildFixInstruction(style.problems)),
+  });
+  const second = parsePost(rewriteAnswer);
+  const secondStyle = checkStyle(second.content);
+  console.log(`[문체] 다시 쓴 글: ${secondStyle.ok ? '기준 통과' : describeProblems(secondStyle.problems)}`);
+  // 다시 쓴 글이 더 나쁘면 처음 글을 씁니다. 다시 쓰기가 늘 낫지는 않습니다.
+  if (problemCount(secondStyle) <= problemCount(style)) {
+    post = second;
+    style = secondStyle;
+    rewritten = true;
+  }
+}
 
 const row = {
   slug: makeSlug(post.title),
@@ -90,12 +112,14 @@ const row = {
   tags: post.tags,
   status: mode,
   published_at: mode === 'published' ? new Date().toISOString() : null,
+  // 점검 결과를 글과 함께 남겨 두면, 나중에 어떤 표현이 자주 걸리는지 모아 볼 수 있습니다.
+  style: { verdict: style.ok ? 'pass' : 'over-limit', rewritten, first: firstProblems, final: style.problems },
 };
 console.log(`[작성] 제목: ${row.title}`);
 console.log(`[작성] 슬러그: ${row.slug} (${row.status})`);
 console.log(`[작성] 태그: ${row.tags.join(', ')} / 본문 ${row.content.length}자`);
 
-// 6. 저장. 같은 날 같은 제목이면 슬러그가 겹치므로 덮어쓰지 않고 실패로 알립니다.
+// 7. 저장. 같은 날 같은 제목이면 슬러그가 겹치므로 덮어쓰지 않고 실패로 알립니다.
 if (dryRun) {
   console.log('[작성] --dry-run: DB에 쓰지 않았습니다. 본문 앞부분:');
   console.log(row.content.slice(0, 400));
@@ -113,4 +137,5 @@ writeSummary([
   `- 고른 글: ${picked.map((c) => c.title).join(' / ')}`,
   `- 주장: ${thesis}`,
   `- 본문 ${row.content.length}자, 태그 ${row.tags.join(', ')}`,
+  `- 문체: ${row.style.verdict}${rewritten ? ' (한 번 다시 씀)' : ''}${style.ok ? '' : `, 남은 문제 ${describeProblems(style.problems)}`}`,
 ]);

@@ -398,3 +398,64 @@ cat summary.md
 ```
 
 워크플로 자체는 저장소를 만들 때 GitHub에서 돌려 보지 않았습니다. YAML을 읽어 구조(예약·수동 실행, 단계 5개: checkout, setup-node, npm ci, 수집, 작성)만 확인했습니다. 실제 실행 화면은 `docs/real-run-checklist.md` 4번.
+
+## ch06: 문체 점검
+
+### 바꾼 파일
+
+| 파일 | 내용 |
+|------|------|
+| `scripts/lib/style.mjs` | 금칙 표현, 글 소개 문장(메타 선언), "첫째/둘째" 열거, 엠대시 검사와 교정 지시 |
+| `scripts/lib/prompts.mjs` | `buildRewritePrompt`: 처음 프롬프트 + 이전 초안 + 교정 지시 |
+| `scripts/write.mjs` | 기준을 넘으면 한 번 다시 쓰기. 더 나빠지면 처음 글. 결과를 `style` 열에 저장 |
+| `supabase/migrations/003_post_style.sql` | `posts.style jsonb` |
+| `fixtures/ai/rewrite.txt` | 연습용 다시 쓴 글(기준 통과) |
+| `test/style.test.mjs` | 검사, 코드 블록 제외, 교정 지시, 연습용 초안과 다시 쓴 글 비교 |
+
+### 본문이 인용할 코드
+
+- `scripts/lib/style.mjs:5-15`: 금칙 표현 목록. 운영하며 늘려 가는 목록.
+- `scripts/lib/style.mjs:17-24`: 메타 선언, 열거, 엠대시 정규식. 엠대시는 코드에 글자 대신 `\u2014`로.
+- `scripts/lib/style.mjs:26-27`: 종류별 허용 개수(`LIMITS`). 열거만 1번 봐줌.
+- `scripts/lib/style.mjs:31-33`: 코드 블록과 인라인 코드를 빼고 검사.
+- `scripts/lib/style.mjs:57-69`: 교정 지시. 걸린 것만 적으면 다른 금칙으로 바꿔 쓰는 일이 생겨서 마지막 줄에서 모두 다시 금지.
+- `scripts/write.mjs:80-103`: 한 번만 다시 쓰고, 다시 쓴 글이 더 나쁘면 처음 글을 씀.
+- `scripts/write.mjs:113-114`: 점검 결과를 글과 함께 저장.
+
+### 독자가 칠 명령과 출력
+
+```bash
+MOCK_AI=1 node scripts/write.mjs --dry-run
+```
+
+```text
+[작성] 후보 11건 중 발췌 있는 글 8건
+[작성] 최근 7일 글 0편과 겹치지 않게 씁니다
+[작성] 고른 글: Postgres에서 벡터 검색 인덱스를 처음 만들어 본 기록 / pgvector HNSW 인덱스에 메모리를 얼마나 줘야 하나 / 벡터 검색 결과가 이상할 때 먼저 볼 세 가지
+[작성] 주장: 벡터 검색의 품질은 인덱스를 만드는 순간보다 메모리와 임베딩 설정을 맞춰 두는 준비에서 갈립니다.
+[문체] 기준 초과: 금칙 표현 2, 글 소개 문장 2, 번호 열거 3. 교정 지시를 붙여 한 번 다시 씁니다.
+[문체] 다시 쓴 글: 기준 통과
+[작성] 제목: 벡터 검색 인덱스, 만들기 전에 맞춰 둘 것들
+[작성] 태그: pgvector, HNSW, 벡터 검색, Postgres / 본문 1053자
+```
+
+(연습 모드 출력. 처음 초안은 `fixtures/ai/write.txt`, 다시 쓴 글은 `fixtures/ai/rewrite.txt`)
+
+다시 쓰게 할 때 프롬프트 끝에 붙는 교정 지시(연습용 초안 기준, 실제 출력):
+
+```text
+## 문체 교정 지시
+이전 초안의 주제와 주장, 링크는 그대로 두고 아래만 고쳐 다시 쓰세요.
+- 다음 표현을 빼고 구체적인 사실로 바꾸세요: 혁신적인, 주목할 만합니다
+- 글을 소개하는 문장을 지우고 첫 문장부터 사실을 쓰세요: 이번 글에서는, 살펴보겠습니다
+- "첫째/둘째" 대신 항목 이름으로 시작하는 문장으로 바꾸세요 (3곳)
+- 다시 쓸 때도 금칙 표현, 글 소개 문장, 번호 열거, 긴 줄표는 쓰지 마세요.
+```
+
+로컬 DB(마이그레이션 `npx supabase migration up`으로 003 적용 뒤, 연습 모드, 실제 실행)에 저장된 `style` 값:
+
+```json
+{"final": [], "first": [{"kind": "banned", "items": ["혁신적인", "주목할 만합니다"], "label": "금칙 표현"}, {"kind": "meta", "items": ["이번 글에서는", "살펴보겠습니다"], "label": "글 소개 문장"}, {"kind": "enumeration", "items": ["첫째", "둘째", "셋째"], "label": "번호 열거"}], "verdict": "pass", "rewritten": true}
+```
+
+클라우드 DB라면 SQL Editor에서 `003_post_style.sql`을 실행합니다.

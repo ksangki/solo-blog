@@ -57,3 +57,17 @@ ${recent}
 ===BODY===
 마크다운 본문`;
 }
+
+// 6장: 다시 쓰기. 처음 프롬프트에 이전 초안과 교정 지시를 덧붙입니다.
+// 주제를 통째로 바꾸지 않도록 "주제와 주장은 그대로"라고 교정 지시에 적습니다.
+export function buildRewritePrompt(writePrompt, draft, fixInstruction) {
+  return `${writePrompt}
+
+## 이전 초안
+===TITLE===
+${draft.title}
+===BODY===
+${draft.content}
+
+${fixInstruction}`;
+}
