@@ -56,6 +56,30 @@ npm run publish -- <슬러그>      # 그 글 공개
 ```
 
 Supabase 화면의 Table Editor에서 `posts`의 `status`를 `published`로 바꿔도 됩니다(`published_at`도 채움).
+## 연습 모드
+
+키 없이도 끝까지 돌려 볼 수 있습니다.
+
+```bash
+MOCK_AI=1 node scripts/collect.mjs --dry-run   # 인터넷 대신 fixtures/rss 를 읽음
+MOCK_AI=1 node scripts/write.mjs --dry-run     # Gemini 대신 fixtures/ai 의 고정 응답
+```
+
+`MOCK_AI=1`은 피드와 AI를 고정 파일로 바꾸고, `--dry-run`은 DB에 쓰지 않습니다. DB 설정이 있으면 `--dry-run` 없이 로컬 DB에 저장해 볼 수 있습니다.
+
+## 매일 자동 실행 (5장부터)
+
+`.github/workflows/daily.yml`이 매일 07:40(한국 시간)에 수집과 작성을 돌립니다. 저장소 Settings → Secrets and variables → Actions에 다음을 넣습니다.
+
+| 이름 | 종류 | 내용 |
+|------|------|------|
+| `NEXT_PUBLIC_SUPABASE_URL` | Secret | Supabase 주소 |
+| `SUPABASE_SERVICE_ROLE_KEY` | Secret | 서비스 롤 키 |
+| `GEMINI_API_KEY` | Secret | Gemini API 키 |
+| `GEMINI_MODEL`, `GEMINI_LIGHT_MODEL` | Variable(선택) | 모델 이름을 바꿀 때만 |
+| `PUBLISH_MODE` | Variable(선택) | `draft`로 두면 초안으로 저장 |
+
+예약 실행은 몇십 분에서 몇 시간까지 늦게 시작할 수 있고, 저장소에 60일 동안 활동이 없으면 예약이 꺼집니다. Actions 탭에서 수동 실행(dry_run 선택 가능)도 할 수 있습니다.
 
 ## 비용과 약관
 

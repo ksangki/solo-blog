@@ -4,6 +4,7 @@
 //   MOCK_AI=1 이면 연습 모드: 인터넷 대신 fixtures/rss 의 파일을 읽습니다.
 import { getServiceDb } from './lib/db.mjs';
 import { fetchAllFeeds } from './lib/feeds.mjs';
+import { writeSummary } from './lib/summary.mjs';
 
 const dryRun = process.argv.includes('--dry-run');
 const useFixtures = process.env.MOCK_AI === '1';
@@ -42,6 +43,13 @@ if (dryRun) {
   if (error) throw new Error(`저장 실패: ${error.message}`);
   console.log(`[수집] ${fresh.length}건 저장했습니다.`);
 }
+
+// Actions 실행 화면에 결과를 남깁니다.
+writeSummary([
+  '### 수집',
+  `- 새 글 ${fresh.length}건 (발췌 있음 ${withExcerpt}, 발췌 없음 ${fresh.length - withExcerpt})${dryRun ? ' (dry-run, 저장 안 함)' : ''}`,
+  ...failures.map((failure) => `- 실패: ${failure.feed} (${failure.message})`),
+]);
 
 // 피드가 모두 실패했다면 실패로 끝냅니다. 일부만 실패했다면 경고만 남깁니다.
 if (failures.length > 0 && trends.length === 0) process.exit(1);

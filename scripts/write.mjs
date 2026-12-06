@@ -6,6 +6,7 @@ import { chat, MODELS } from './lib/ai.mjs';
 import { getServiceDb } from './lib/db.mjs';
 import { fetchAllFeeds } from './lib/feeds.mjs';
 import { makeSlug, parsePick, parsePost, publishMode } from './lib/post.mjs';
+import { writeSummary } from './lib/summary.mjs';
 import { buildPickPrompt, buildWritePrompt, PICK_SYSTEM, WRITE_SYSTEM } from './lib/prompts.mjs';
 
 const dryRun = process.argv.includes('--dry-run');
@@ -40,6 +41,7 @@ const usable = candidates.filter((c) => c.has_excerpt).slice(0, 12);
 console.log(`[작성] 후보 ${candidates.length}건 중 발췌 있는 글 ${usable.length}건`);
 if (usable.length < 2) {
   console.log('[작성] 쓸 만한 후보가 2건 미만이라 오늘은 쉽니다.');
+  writeSummary(['### 작성', `- 쉼: 발췌 있는 후보 ${usable.length}건`]);
   process.exit(0);
 }
 
@@ -103,3 +105,12 @@ if (dryRun) {
   console.log(`[작성] 저장했습니다: /blog/${row.slug}`);
   if (row.status === 'draft') console.log(`[작성] 초안입니다. 읽어 보고 공개하려면: npm run publish -- ${row.slug}`);
 }
+
+writeSummary([
+  '### 작성',
+  `- 제목: ${row.title}`,
+  `- 주소: /blog/${row.slug} (${row.status})${dryRun ? ' (dry-run, 저장 안 함)' : ''}`,
+  `- 고른 글: ${picked.map((c) => c.title).join(' / ')}`,
+  `- 주장: ${thesis}`,
+  `- 본문 ${row.content.length}자, 태그 ${row.tags.join(', ')}`,
+]);

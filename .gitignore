@@ -9,5 +9,7 @@ next-env.d.ts
 .DS_Store
 supabase/.temp/
 supabase/.branches/
+# 로컬에서 GitHub Actions 실행 요약을 흉내 낼 때 생기는 파일(5장)
+summary.md
 # next dev(Next.js 16.5)가 AI 코딩 도구용 안내 파일을 저절로 만듭니다. 저장소에는 넣지 않습니다.
 AGENTS.md

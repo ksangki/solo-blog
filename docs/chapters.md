@@ -259,14 +259,18 @@ select source, count(*), sum(case when has_excerpt then 1 else 0 end) from trend
 
 ### 본문이 인용할 코드
 
-- `scripts/write.mjs:36-42`: 발췌 있는 글만, 2건 미만이면 오늘은 쉼(exit 0).
-- `scripts/write.mjs:46-56`: 최근 7일 글 제목을 읽어 프롬프트에 넣음.
-- `scripts/write.mjs:56-69`: 고르기는 가벼운 모델. 답을 못 읽으면 앞의 두 건(경고를 남김).
-- `scripts/write.mjs:71-77`: 쓰기. 재료는 고른 글의 발췌뿐.
+- `scripts/write.mjs:11-13`: `PUBLISH_MODE`를 읽음. 사람 승인 없이 바로 공개할지, 초안으로 둘지 고르는 자리.
+- `scripts/write.mjs:88-90`: 상태와 공개 시각을 모드에 따라 정함.
+- `scripts/lib/post.mjs:47-56`: `publishMode`. 오타(`drfat`)를 조용히 published로 처리하지 않고 오류로 알림.
+- `scripts/publish.mjs:22-34`: 초안만 골라(`.eq('status', 'draft')`) 공개. 없으면 실패로 알림.
+- `scripts/write.mjs:35-42`: 발췌 있는 글만, 2건 미만이면 오늘은 쉼(exit 0).
+- `scripts/write.mjs:44-54`: 최근 7일 글 제목을 읽어 프롬프트에 넣음.
+- `scripts/write.mjs:56-70`: 고르기는 가벼운 모델. 답을 못 읽으면 앞의 두 건(경고를 남김).
+- `scripts/write.mjs:72-78`: 쓰기. 재료는 고른 글의 발췌뿐.
 - `scripts/lib/ai.mjs:6-12`: 주소와 모델 이름(환경 변수 우선).
 - `scripts/lib/ai.mjs:14-26`: 실제 호출 사이 최소 4초.
 - `scripts/lib/ai.mjs:34-57`: `chat`. 연습 모드 분기(35행), Bearer 인증(43행).
-- `scripts/lib/prompts.mjs:26-30`: 지어내지 말라는 시스템 프롬프트.
+- `scripts/lib/prompts.mjs:26-31`: 지어내지 말라는 시스템 프롬프트.
 - `scripts/lib/post.mjs:16-33`: 구분선 형식 답 읽기. 제목이나 본문이 없으면 오류.
 
 ### 독자가 칠 명령과 출력
@@ -349,3 +353,48 @@ anon     : 2편 (화면에 보이는 글)
 같은 슬러그로 한 번 더 공개하면 `[공개] 초안 중에 ... 가 없습니다.`와 함께 exit 1. `PUBLISH_MODE=drfat`처럼 잘못 쓰면 `PUBLISH_MODE 는 published 또는 draft 입니다(지금 값: drfat)` 오류로 멈춥니다(실제 실행).
 
 실제 Gemini로 돌리려면 `.env.local`에 `GEMINI_API_KEY`를 넣고 `MOCK_AI` 없이 `npm run write`. 저장소를 만들 때는 실제 호출을 하지 않았습니다(`docs/real-run-checklist.md`).
+
+## ch05: 매일 자동
+
+### 바꾼 파일
+
+| 파일 | 내용 |
+|------|------|
+| `.github/workflows/daily.yml` | 매일 22:40 UTC(07:40 KST) 예약 + 수동 실행(dry_run 선택). 수집 → 작성. `PUBLISH_MODE`는 Variable |
+| `scripts/lib/summary.mjs` | `GITHUB_STEP_SUMMARY` 파일에 마크다운 덧붙이기 |
+| `scripts/collect.mjs`, `scripts/write.mjs` | 결과를 실행 요약에 남김 |
+| `test/summary.test.mjs` | 요약 파일 쓰기 테스트 |
+| `docs/real-run-checklist.md` | 실제 계정으로 확인할 것(새 문서) |
+| `README.md` | 연습 모드, Secrets 등록 표 |
+
+### 본문이 인용할 코드
+
+- `.github/workflows/daily.yml:4-6`: 예약 시각. 정시를 피해 40분으로 잡은 이유(주석).
+- `.github/workflows/daily.yml:7-12`: 수동 실행과 dry_run 입력.
+- `.github/workflows/daily.yml:16-18`: `ubuntu-24.04` 고정과 `timeout-minutes: 20`.
+- `.github/workflows/daily.yml:19-27`: Secrets는 키, Variables는 모델 이름. `DRY_RUN_FLAG` 한 줄로 dry_run 처리.
+- `scripts/lib/summary.mjs:5-9`: 로컬에서는 아무것도 하지 않는 요약 함수.
+- `scripts/write.mjs:106-113`: 작성 결과 요약(제목, 주소, 고른 글, 주장, 분량).
+
+### 독자가 칠 명령과 출력
+
+Actions를 돌리기 전에 로컬에서 실행 요약을 흉내 낼 수 있습니다(연습 모드, 실제 실행).
+
+```bash
+MOCK_AI=1 GITHUB_STEP_SUMMARY=summary.md sh -c 'node scripts/collect.mjs --dry-run && node scripts/write.mjs --dry-run'
+cat summary.md
+```
+
+```text
+### 수집
+- 새 글 11건 (발췌 있음 8, 발췌 없음 3) (dry-run, 저장 안 함)
+
+### 작성
+- 제목: 벡터 검색 인덱스, 만들기 전에 맞춰 둘 것들
+- 주소: /blog/2026-12-06-벡터-검색-인덱스-만들기-전에-맞춰-둘-것들 (published) (dry-run, 저장 안 함)
+- 고른 글: Postgres에서 벡터 검색 인덱스를 처음 만들어 본 기록 / pgvector HNSW 인덱스에 메모리를 얼마나 줘야 하나 / 벡터 검색 결과가 이상할 때 먼저 볼 세 가지
+- 주장: 벡터 검색의 품질은 인덱스를 만드는 순간보다 메모리와 임베딩 설정을 맞춰 두는 준비에서 갈립니다.
+- 본문 1032자, 태그 pgvector, HNSW, 벡터 검색, Postgres
+```
+
+워크플로 자체는 저장소를 만들 때 GitHub에서 돌려 보지 않았습니다. YAML을 읽어 구조(예약·수동 실행, 단계 5개: checkout, setup-node, npm ci, 수집, 작성)만 확인했습니다. 실제 실행 화면은 `docs/real-run-checklist.md` 4번.
