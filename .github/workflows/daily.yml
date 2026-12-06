@@ -31,6 +31,7 @@ jobs:
       GEMINI_MODEL_FALLBACKS: ${{ vars.GEMINI_MODEL_FALLBACKS }}
       # draft로 두면 매일 글이 초안으로 쌓이고, 사람이 읽어 보고 공개합니다(4장).
       PUBLISH_MODE: ${{ vars.PUBLISH_MODE }}
+      GEMINI_EMBED_MODEL: ${{ vars.GEMINI_EMBED_MODEL }}
       # 수동 실행에서 dry_run을 켜면 --dry-run 이 붙습니다. 예약 실행에서는 빈 값입니다.
       DRY_RUN_FLAG: ${{ inputs.dry_run && '--dry-run' || '' }}
     steps:
@@ -46,3 +47,8 @@ jobs:
         run: node scripts/collect.mjs $DRY_RUN_FLAG
       - name: 작성
         run: node scripts/write.mjs $DRY_RUN_FLAG
+      - name: 트렌드 기록
+        # 이번 주 기록을 매일 다시 만듭니다. 실패해도 오늘 글에는 영향이 없습니다.
+        if: always()
+        continue-on-error: true
+        run: node scripts/trends.mjs $DRY_RUN_FLAG

@@ -548,3 +548,132 @@ node --test test/ai.test.mjs
 (테스트에서는 기다리는 시간을 1ms로 줄임. 실제 기본값은 10초, 20초, 상한 60초)
 
 로컬 DB(연습 모드, 실제 실행)에 저장된 글: `status = published`, `style.ungroundedFirst[0].value = "pgvector-tune --index"`, `style.ungroundedFinal = []`.
+
+## ch08: 트렌드 기록
+
+### 바꾼 파일
+
+| 파일 | 내용 |
+|------|------|
+| `supabase/migrations/004_trend_topics.sql` | `vector` 확장, `trends.embedding vector(1536)`, `trend_topics` 표(anon 읽기) |
+| `scripts/lib/ai.mjs` | 요청 함수를 `postOnce`/`postWithRetry`로 나눠 `chat`과 `embed`가 함께 씀. `embed`: 20건씩, 분당 90건 간격, 1536차원 확인. 연습 모드 가짜 임베딩 |
+| `scripts/lib/cluster.mjs` | 코사인 유사도, 평균 연결 병합(기준 0.66, 최대 12건), 대표 글, 묶음 유사도 |
+| `scripts/lib/week.mjs` | 한국 시간 월요일 시작 주 계산 |
+| `scripts/trends.mjs` | 그 주 글 읽기 → 빠진 임베딩만 만들기 → 묶기 → 그 주 기록을 지우고 새로 저장 |
+| `src/lib/trends.ts`, `src/lib/trends-markdown.ts` | 주 목록, 주제 읽기, 마크다운 만들기 |
+| `src/app/trends/page.tsx` | `/trends`: 주 선택(`?week=`) → 주제 목록 |
+| `src/app/trends/export/route.ts` | `/trends/export?week=`: 마크다운 파일 내려받기 |
+| `src/app/layout.tsx`, `src/app/globals.css` | 머리말에 "트렌드" 링크, 주 선택 칸 스타일 |
+| `.github/workflows/daily.yml` | "트렌드 기록" 단계(`if: always()`, `continue-on-error`) |
+| `fixtures/ai/embed-topics.json` | 연습 모드 가짜 임베딩이 쓰는 주제 낱말 |
+| `test/trends.test.mjs`, `test/ai.test.mjs` | 묶기, 주 계산, 마크다운, 임베딩 묶음 요청 |
+
+모델 기본값: 임베딩 `gemini-embedding-001`, `dimensions: 1536`. `GEMINI_EMBED_MODEL`로 바꾸지만 차원은 DB 열과 같아야 하므로 코드 상수(`EMBED_DIMENSIONS`)입니다.
+
+### 본문이 인용할 코드
+
+- `supabase/migrations/004_trend_topics.sql:4-7`: 확장 켜기와 `vector(1536)` 열.
+- `scripts/lib/ai.mjs:130-136`: 임베딩 모델, 차원, 분당 요청 수. 묶어 보내도 글 하나를 요청 하나로 센다(주석 134행).
+- `scripts/lib/ai.mjs:138-156`: `embed`. 묶음 사이 기다림(146행), `index`로 순서 맞추기, 차원 확인(152행).
+- `scripts/lib/ai.mjs:158-175`: 연습 모드 가짜 임베딩. 진짜 뜻을 재지 않는다는 주석.
+- `scripts/lib/cluster.mjs:1-3`: 평균 연결 병합을 한 문단으로 설명한 주석.
+- `scripts/lib/cluster.mjs:28-42`: `clusterAverage`. 최대 크기(34행), 기준(36행).
+- `scripts/lib/cluster.mjs:45-58`: 대표 글 고르기.
+- `scripts/lib/week.mjs:5-10`: 한국 시간 월요일 계산(`(getUTCDay() + 6) % 7`).
+- `scripts/trends.mjs:15-17`: 기준값과 "모델을 바꾸면 기준도 다시"라는 주석.
+- `scripts/trends.mjs:44-45`: DB가 벡터를 글자로 돌려주므로 `JSON.parse`.
+- `scripts/trends.mjs:55-66`: 빠진 임베딩만 만들고 저장.
+- `scripts/trends.mjs:93-101`: 같은 주를 다시 만들면 지우고 새로.
+- `src/app/trends/page.tsx:8-11`: `searchParams`도 Promise. 모르는 주면 최근 주.
+- `src/app/trends/export/route.ts:4-16`: 라우트 핸들러로 파일 내려받기.
+
+### 독자가 칠 명령과 출력
+
+```bash
+MOCK_AI=1 node scripts/trends.mjs --dry-run   # DB 없이 연습
+```
+
+```text
+[트렌드] 2026-11-30 주: 글 11건
+[트렌드] 임베딩 새로 만들기: 11건
+[트렌드] 묶음 2개, 혼자인 글 6건 (기준 0.66, 묶음 최대 12건)
+  3건 (유사도 0.883) 벡터 검색 결과가 이상할 때 먼저 볼 세 가지
+    - [geeknews] Postgres에서 벡터 검색 인덱스를 처음 만들어 본 기록
+    - [velopers] 벡터 검색 결과가 이상할 때 먼저 볼 세 가지
+    - [geeknews] pgvector HNSW 인덱스에 메모리를 얼마나 줘야 하나
+  2건 (유사도 0.91) AI 코딩 에이전트가 쓴 테스트를 믿어도 될까
+    - [geeknews] AI 코딩 에이전트가 쓴 테스트를 믿어도 될까
+    - [geeknews] 에이전트가 만든 테스트, 이렇게 검토합니다
+[트렌드] --dry-run: DB에 쓰지 않았습니다.
+```
+
+(연습 모드 출력. 가짜 임베딩이라 유사도 숫자는 실제 모델과 다릅니다. 주 날짜는 실행한 날이 든 주)
+
+로컬 DB(마이그레이션 004 적용 뒤, 연습 모드, 실제 실행). 두 번째 실행은 저장해 둔 임베딩을 다시 써서 "임베딩 새로 만들기" 줄이 없습니다.
+
+```bash
+npx supabase migration up     # 클라우드라면 SQL Editor에서 004 실행
+MOCK_AI=1 npm run trends
+MOCK_AI=1 npm run trends
+```
+
+```text
+[트렌드] 2026-11-30 주: 글 11건
+[트렌드] 임베딩 새로 만들기: 11건
+[트렌드] 묶음 2개, 혼자인 글 6건 (기준 0.66, 묶음 최대 12건)
+[트렌드] 2026-11-30 주 기록 2개를 저장했습니다.
+---
+[트렌드] 2026-11-30 주: 글 11건
+[트렌드] 묶음 2개, 혼자인 글 6건 (기준 0.66, 묶음 최대 12건)
+[트렌드] 2026-11-30 주 기록 2개를 저장했습니다.
+```
+
+```sql
+select count(*) filter (where embedding is not null), vector_dims((array_agg(embedding))[1]) from trends;
+-- 11 | 1536
+```
+
+화면(로컬 DB, 실제 실행): `/trends`에 주제 2개, `/trends/export?week=2026-11-30`은 `content-type: text/markdown; charset=utf-8`, `content-disposition: attachment; filename="trends-2026-11-30.md"`로 내려받기, `?week=x`는 400.
+
+```text
+# 2026-11-30 주 트렌드 기록
+
+주제 2개
+
+## 벡터 검색 결과가 이상할 때 먼저 볼 세 가지
+
+글 3건, 묶음 유사도 0.883, 출처 geeknews, velopers
+
+- [Postgres에서 벡터 검색 인덱스를 처음 만들어 본 기록](https://news.example.org/topic?id=101) (geeknews)
+- [벡터 검색 결과가 이상할 때 먼저 볼 세 가지](https://blog.example.com/vector-search-debug) (velopers)
+- [pgvector HNSW 인덱스에 메모리를 얼마나 줘야 하나](https://news.example.org/topic?id=102) (geeknews)
+```
+
+### 키는 하나, 한도에 걸리면 다음 실행에서 이어 가기
+
+API 키는 하나만 씁니다. 여러 키를 돌려 무료 한도를 늘리는 코드(키 목록, 다음 키로 넘기기)는 넣지 않았습니다. 한도(429)에 걸리면 7장의 재시도가 Retry-After만큼 기다리고, 그래도 안 되면 그 실행은 멈춥니다. 임베딩은 20건 묶음마다 바로 DB에 저장하므로(`onBatch`), 멈춘 뒤 다음 실행(내일 예약 실행이나 같은 주를 다시 돌린 것)은 아직 임베딩이 없는 글만 만듭니다. 멈춰도 그날 기록은 임베딩이 있는 글만으로 만듭니다.
+
+- `scripts/lib/ai.mjs`의 `requireKey` 위 주석: 키를 하나만 쓰는 이유.
+- `scripts/lib/ai.mjs`의 `embed(texts, { onBatch })`: 묶음 하나가 끝날 때마다 부르는 콜백.
+- `scripts/trends.mjs`의 "2. 임베딩" 부분: `onBatch`에서 바로 저장, 실패하면 경고를 남기고 임베딩이 있는 글만 묶음.
+- `test/ai.test.mjs`의 마지막 테스트: 두 번째 묶음에서 실패해도 첫 묶음 20건은 `onBatch`로 넘어감.
+
+로컬 DB(연습 모드, 실제 실행). 글 11건 중 5건의 임베딩을 지우고 다시 돌리면 그 5건만 새로 만듭니다(멈춘 다음 날과 같은 상황).
+
+```bash
+MOCK_AI=1 npm run trends
+psql ... -c "update trends set embedding = null where id % 2 = 0"
+MOCK_AI=1 npm run trends
+```
+
+```text
+[트렌드] 2026-11-30 주: 글 11건
+[트렌드] 임베딩 새로 만들기: 11건
+[트렌드] 묶음 2개, 혼자인 글 6건 (기준 0.66, 묶음 최대 12건)
+[트렌드] 2026-11-30 주 기록 2개를 저장했습니다.
+
+[트렌드] 2026-11-30 주: 글 11건
+[트렌드] 임베딩 새로 만들기: 5건
+[트렌드] 묶음 2개, 혼자인 글 6건 (기준 0.66, 묶음 최대 12건)
+[트렌드] 2026-11-30 주 기록 2개를 저장했습니다.
+```

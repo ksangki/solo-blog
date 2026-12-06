@@ -81,6 +81,15 @@ MOCK_AI=1 node scripts/write.mjs --dry-run     # Gemini 대신 fixtures/ai 의 �
 
 예약 실행은 몇십 분에서 몇 시간까지 늦게 시작할 수 있고, 저장소에 60일 동안 활동이 없으면 예약이 꺼집니다. Actions 탭에서 수동 실행(dry_run 선택 가능)도 할 수 있습니다.
 
+## 트렌드 기록 (8장부터)
+
+`npm run trends`가 이번 주에 모은 글을 임베딩으로 비슷한 것끼리 묶어 `trend_topics`에 남깁니다. `/trends`에서 주를 골라 보고, 마크다운으로 내려받을 수 있습니다. 연습 모드에서는 가짜 임베딩을 씁니다.
+
+```bash
+MOCK_AI=1 node scripts/trends.mjs --dry-run
+node scripts/trends.mjs --week 2026-11-30   # 그 날짜가 든 주
+```
+
 ## 비용과 약관
 
 이 저장소는 무료 등급만으로 따라 할 수 있게 만들었습니다. 다만 무료 등급에는 조건이 있습니다.

@@ -8,9 +8,9 @@
 |------|-----------|------|
 | 태그마다 `npm ci && npm run build && npm test` | 태그를 하나씩 체크아웃해 실행 | 확인함 |
 | 마이그레이션 적용 | 로컬 Supabase(`npx supabase start`) | 확인함 |
-| collect → write 저장 | 로컬 DB + 연습 모드 | 확인함 |
+| collect → write → trends 저장 | 로컬 DB + 연습 모드 | 확인함 |
 | 실제 공개 피드 읽기 | `node scripts/collect.mjs --dry-run`(DB 없이) | 확인함(2026-12-06, 피드마다 20건) |
-| 실제 Gemini 호출 | 하지 않음 | 아래 2번 |
+| 실제 Gemini 호출(글쓰기, 임베딩) | 하지 않음(가짜 fetch 테스트만) | 아래 2번, 5번 |
 | Supabase 클라우드 | 하지 않음 | 아래 1번 |
 | Vercel 배포 | 하지 않음 | 아래 3번 |
 | GitHub Actions 실행 | 하지 않음(YAML 구조만 확인) | 아래 4번 |
@@ -40,3 +40,10 @@
 - [ ] Actions 탭에서 daily를 수동 실행(dry_run 켬)하고, 실행 화면 요약에 `### 수집`, `### 작성`이 보이는지 본다.
 - [ ] dry_run을 끄고 한 번 더 실행해 글이 저장되는지 본다.
 - [ ] 다음 날 예약 실행이 몇 시에 시작했는지 기록한다(설정은 07:40 KST).
+
+## 5. 임베딩과 트렌드 기록 (8장)
+
+- [ ] 클라우드 DB에서 `004_trend_topics.sql`을 실행한다. `create extension if not exists vector;`가 권한 문제 없이 되는지, Supabase 보안 점검(Advisors)이 "public 스키마의 확장"을 경고하는지 본다. 경고가 나오면 책에 이유와 선택지를 적는다(`with schema extensions`).
+- [ ] `MOCK_AI` 없이 `node scripts/trends.mjs --dry-run`을 돌려 `gemini-embedding-001`이 `dimensions: 1536`을 받아 1536개짜리 벡터를 돌려주는지 본다(다르면 "임베딩 차원이 1536이 아닙니다" 오류).
+- [ ] 실제 임베딩으로 한 주를 묶어 보고 기준 0.66이 맞는지 본다. 묶음이 너무 크거나(관계없는 글이 섞임) 하나도 안 생기면 `TREND_SIMILARITY`를 조정하고 책의 숫자를 고친다. 연습 모드의 유사도는 가짜라 참고가 되지 않는다.
+- [ ] 무료 등급 임베딩 한도(분당, 하루)를 확인해 `EMBED_PER_MINUTE` 기본값(90)과 책의 숫자를 맞춘다.

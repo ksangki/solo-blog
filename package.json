@@ -15,7 +15,8 @@
     "check-db": "node scripts/check-db.mjs",
     "collect": "node scripts/collect.mjs",
     "write": "node scripts/write.mjs",
-    "publish": "node scripts/publish.mjs"
+    "publish": "node scripts/publish.mjs",
+    "trends": "node scripts/trends.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",

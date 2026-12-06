@@ -25,3 +25,9 @@ test('write --dry-run 이 고정 응답으로 글을 만든다', () => {
 test('PUBLISH_MODE=draft 면 초안으로 만든다', () => {
   assert.match(run('write.mjs', { PUBLISH_MODE: 'draft' }), /슬러그: .+ \(draft\)/);
 });
+
+test('trends --dry-run 이 가짜 임베딩으로 두 주제를 묶는다', () => {
+  const out = run('trends.mjs');
+  assert.match(out, /묶음 2개, 혼자인 글 6건/);
+  assert.match(out, /3건 \(유사도 [0-9.]+\) 벡터 검색/);
+});

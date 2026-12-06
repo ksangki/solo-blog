@@ -41,7 +41,8 @@ async function waitTurn() {
 
 // 연습 모드(MOCK_AI=1)에서는 fixtures/ai/<task>.txt 를 그대로 돌려줍니다. 키도 인터넷도 필요 없습니다.
 function readFixture(task) {
-  return fs.readFileSync(path.join(ROOT, 'fixtures', 'ai', `${task}.txt`), 'utf8');
+  const file = task === 'embed-topics' ? 'embed-topics.json' : `${task}.txt`;
+  return fs.readFileSync(path.join(ROOT, 'fixtures', 'ai', file), 'utf8');
 }
 
 // status 0은 응답을 받지 못한 경우(네트워크 오류, 시간 초과)입니다.
@@ -57,42 +58,35 @@ export function isRetryable(error) {
   return error.status === 0 || RETRYABLE_STATUS.has(error.status);
 }
 
-// 한 번 부릅니다.
-async function callOnce({ model, system, user, apiKey }) {
+// 한 번 부릅니다. endpoint는 'chat/completions' 나 'embeddings'.
+async function postOnce(endpoint, body, apiKey) {
   await waitTurn();
   let response;
   try {
-    response = await fetch(`${BASE_URL}chat/completions`, {
+    response = await fetch(`${BASE_URL}${endpoint}`, {
       method: 'POST',
       headers: { Authorization: `Bearer ${apiKey}`, 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        model,
-        messages: [
-          { role: 'system', content: system },
-          { role: 'user', content: user },
-        ],
-      }),
+      body: JSON.stringify(body),
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
   } catch (error) {
-    throw new AiError(`${model} 요청 실패: ${error.message}`, 0, null);
+    throw new AiError(`${body.model} 요청 실패: ${error.message}`, 0, null);
   }
   if (!response.ok) {
     // Retry-After는 "몇 초 뒤에 다시 오라"는 서버의 답입니다. 없으면 null.
     const header = response.headers.get('retry-after');
     const seconds = header === null ? NaN : Number(header);
-    const body = (await response.text()).slice(0, 200);
-    throw new AiError(`${model} 응답 ${response.status}: ${body}`, response.status, Number.isFinite(seconds) ? seconds * 1000 : null);
+    const text = (await response.text()).slice(0, 200);
+    throw new AiError(`${body.model} 응답 ${response.status}: ${text}`, response.status, Number.isFinite(seconds) ? seconds * 1000 : null);
   }
-  const data = await response.json();
-  return data.choices?.[0]?.message?.content ?? '';
+  return response.json();
 }
 
 // 한 모델을 최대 ATTEMPTS_PER_MODEL 번 시도합니다.
-async function callWithRetry(options) {
+async function postWithRetry(endpoint, body, apiKey) {
   for (let attempt = 1; ; attempt++) {
     try {
-      return await callOnce(options);
+      return await postOnce(endpoint, body, apiKey);
     } catch (error) {
       if (!isRetryable(error) || attempt >= ATTEMPTS_PER_MODEL) throw error;
       const wait = Math.min(error.retryAfterMs ?? RETRY_BASE_MS * attempt, RETRY_MAX_MS);
@@ -102,18 +96,29 @@ async function callWithRetry(options) {
   }
 }
 
+// API 키는 하나만 씁니다. 키를 여러 개 돌려 무료 한도를 늘리지 않습니다(약관 위반이 될 수 있습니다).
+// 한도에 걸리면 기다렸다 다시 하고(Retry-After), 그래도 안 되면 멈추고 다음 실행에서 이어 갑니다.
+function requireKey() {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) throw new Error('GEMINI_API_KEY 가 없습니다. 키 없이 해 보려면 MOCK_AI=1 로 실행하세요.');
+  return apiKey;
+}
+
 // task: 무슨 일인지(pick, write ...). 연습 모드에서 어떤 고정 응답을 쓸지 고를 때도 씁니다.
 // fallbacks: model이 다시 해 볼 만한 오류로 끝내 실패하면 차례로 쓸 모델들.
 export async function chat({ task, model, fallbacks = [], system, user }) {
   if (process.env.MOCK_AI === '1') return readFixture(task);
-
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error('GEMINI_API_KEY 가 없습니다. 키 없이 해 보려면 MOCK_AI=1 로 실행하세요.');
+  const apiKey = requireKey();
 
   let lastError;
   for (const current of [model, ...fallbacks]) {
     try {
-      return await callWithRetry({ model: current, system, user, apiKey });
+      const messages = [
+        { role: 'system', content: system },
+        { role: 'user', content: user },
+      ];
+      const data = await postWithRetry('chat/completions', { model: current, messages }, apiKey);
+      return data.choices?.[0]?.message?.content ?? '';
     } catch (error) {
       lastError = error;
       // 키가 틀렸거나(401) 요청이 잘못됐으면(400) 다른 모델로 가도 같으니 바로 멈춥니다.
@@ -122,4 +127,59 @@ export async function chat({ task, model, fallbacks = [], system, user }) {
     }
   }
   throw new Error(`모든 모델이 실패했습니다. 마지막 오류: ${lastError.message}`);
+}
+
+// 8장: 임베딩. 글을 숫자 1536개로 바꿔, 뜻이 가까운 글끼리 가까운 숫자가 되게 합니다.
+export const EMBED_MODEL = process.env.GEMINI_EMBED_MODEL || 'gemini-embedding-001';
+// DB의 vector(1536) 열과 같아야 합니다. 모델을 바꾸면 예전 임베딩과 비교할 수 없으니 모두 다시 만듭니다.
+export const EMBED_DIMENSIONS = 1536;
+// 무료 등급은 글 하나를 요청 하나로 셉니다(묶어 보내도). 분당 한도보다 조금 낮게 보냅니다.
+const EMBED_PER_MINUTE = Number(process.env.EMBED_PER_MINUTE ?? 90);
+const EMBED_BATCH = 20;
+
+// onBatch(시작 번호, 벡터들): 묶음 하나가 끝날 때마다 부릅니다. 부르는 쪽이 바로 저장해 두면,
+// 중간에 한도에 걸려 멈춰도 만든 것까지는 남고 다음 실행이 나머지만 만듭니다.
+export async function embed(texts, { onBatch } = {}) {
+  if (process.env.MOCK_AI === '1') {
+    const vectors = texts.map(mockEmbedding);
+    if (onBatch) await onBatch(0, vectors);
+    return vectors;
+  }
+  const apiKey = requireKey();
+
+  const vectors = [];
+  for (let i = 0; i < texts.length; i += EMBED_BATCH) {
+    const batch = texts.slice(i, i + EMBED_BATCH);
+    // 앞 묶음을 보낸 뒤에는, 앞 묶음 글 수만큼의 시간을 기다립니다(20건이면 약 13초).
+    if (i > 0) await sleep((EMBED_BATCH * 60000) / EMBED_PER_MINUTE);
+    const data = await postWithRetry('embeddings', { model: EMBED_MODEL, input: batch, dimensions: EMBED_DIMENSIONS }, apiKey);
+    const batchVectors = [...data.data].sort((a, b) => a.index - b.index).map((item) => item.embedding);
+    if (batchVectors.some((vector) => vector.length !== EMBED_DIMENSIONS)) {
+      throw new Error(`임베딩 차원이 ${EMBED_DIMENSIONS}이 아닙니다. dimensions 설정을 확인하세요.`);
+    }
+    if (onBatch) await onBatch(i, batchVectors);
+    vectors.push(...batchVectors);
+    console.log(`[임베딩] ${Math.min(i + EMBED_BATCH, texts.length)}/${texts.length}`);
+  }
+  return vectors;
+}
+
+// 연습 모드의 임베딩은 진짜 뜻을 재지 않습니다. 첫 줄(제목)에 fixtures/ai/embed-topics.json 의 낱말이 있으면
+// 그 주제 쪽을 가리키게 만든 가짜 벡터입니다. 같은 입력이면 늘 같은 값이 나옵니다.
+let mockTopics;
+function mockEmbedding(text) {
+  mockTopics ??= Object.values(JSON.parse(readFixture('embed-topics')));
+  const title = text.split('\n')[0].toLowerCase();
+  const vector = new Array(EMBED_DIMENSIONS).fill(0);
+  mockTopics.forEach((words, i) => {
+    if (words.some((word) => title.includes(word))) vector[i] += 1;
+  });
+  // 낱말마다 작은 값을 흩어 둡니다. 주제 낱말이 없는 글끼리 똑같은 벡터가 되지 않게요.
+  for (const word of title.split(/[^\p{L}\p{N}]+/u).filter((w) => w.length > 1)) {
+    let hash = 0;
+    for (const ch of word) hash = (hash * 31 + ch.codePointAt(0)) % 100003;
+    vector[64 + (hash % (EMBED_DIMENSIONS - 64))] += 0.15;
+  }
+  const norm = Math.hypot(...vector) || 1;
+  return vector.map((value) => value / norm);
 }

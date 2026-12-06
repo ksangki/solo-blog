@@ -80,7 +80,7 @@ main,
   padding: 0;
 }
 
-.post-list li {
+.post-list > li {
   padding: 16px 0;
   border-bottom: 1px solid var(--line);
 }
@@ -129,4 +129,18 @@ article blockquote {
   padding-left: 16px;
   border-left: 4px solid var(--line);
   color: var(--muted);
+}
+
+.week-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 16px 0;
+}
+
+.week-picker select,
+.week-picker button {
+  font: inherit;
+  padding: 4px 8px;
 }
