@@ -11,6 +11,11 @@ on:
         type: boolean
         default: false
 
+# 수동 실행과 예약 실행이 겹치면 하나가 끝난 뒤에 다음 것이 돕니다(같은 글을 두 번 쓰지 않게).
+concurrency:
+  group: daily
+  cancel-in-progress: false
+
 jobs:
   daily:
     runs-on: ubuntu-24.04
@@ -23,6 +28,7 @@ jobs:
       # 모델 이름은 Secrets가 아니라 Variables에 둡니다(비밀이 아니므로). 비어 있으면 코드의 기본값.
       GEMINI_MODEL: ${{ vars.GEMINI_MODEL }}
       GEMINI_LIGHT_MODEL: ${{ vars.GEMINI_LIGHT_MODEL }}
+      GEMINI_MODEL_FALLBACKS: ${{ vars.GEMINI_MODEL_FALLBACKS }}
       # draft로 두면 매일 글이 초안으로 쌓이고, 사람이 읽어 보고 공개합니다(4장).
       PUBLISH_MODE: ${{ vars.PUBLISH_MODE }}
       # 수동 실행에서 dry_run을 켜면 --dry-run 이 붙습니다. 예약 실행에서는 빈 값입니다.
@@ -35,6 +41,8 @@ jobs:
           cache: npm
       - run: npm ci
       - name: 수집
+        # 피드가 모두 막힌 날에도 어제 모은 후보로 작성은 해 봅니다. 실패 표시는 실행 화면에 남습니다.
+        continue-on-error: true
         run: node scripts/collect.mjs $DRY_RUN_FLAG
       - name: 작성
         run: node scripts/write.mjs $DRY_RUN_FLAG

@@ -459,3 +459,92 @@ MOCK_AI=1 node scripts/write.mjs --dry-run
 ```
 
 클라우드 DB라면 SQL Editor에서 `003_post_style.sql`을 실행합니다.
+
+## ch07: 고장 대비
+
+### 바꾼 파일
+
+| 파일 | 내용 |
+|------|------|
+| `scripts/lib/ai.mjs` | 폴백 체인(`GEMINI_MODEL_FALLBACKS`, 기본 gemini-3.6-flash → gemini-3.5-flash-lite), 모델마다 2번 시도, Retry-After 존중, 요청 120초 제한, 400·401은 바로 멈춤 |
+| `scripts/lib/grounding.mjs` | 코드 블록 속 주소와 처음 보는 도구의 옵션이 원문에 있는지 검사 |
+| `scripts/write.mjs` | 고르기·쓰기·다시 쓰기에 폴백 연결. 문체와 근거를 함께 점검. 다시 쓰기가 실패하면 첫 초안. 근거 없는 코드가 남으면 `draft`로 저장 |
+| `.github/workflows/daily.yml` | `concurrency`(겹쳐 돌지 않게), 수집 단계 `continue-on-error`, `GEMINI_MODEL_FALLBACKS` 변수 |
+| `.env.example` | `GEMINI_MODEL_FALLBACKS` |
+| `test/ai.test.mjs` | 가짜 `fetch`로 폴백·재시도 5가지, 폴백 기본값 확인 |
+| `test/grounding.test.mjs` | 근거 검사 4가지 |
+
+"실패해도 다음 날은 돈다"를 이렇게 나눠 맡겼습니다.
+
+- 피드 하나가 실패해도 나머지로 수집(3장 `fetchAllFeeds`), 피드가 모두 실패해도 작성 단계는 돎(`continue-on-error`).
+- 모델 하나가 과부하면 다음 모델(`chat`의 체인), 다시 쓰기가 실패하면 첫 초안(`write.mjs`의 `catch`).
+- 응답 없이 멈춘 요청은 120초에서 끊고, 잡 전체는 20분에서 끊음. 남는 상태(잠금 파일 등)가 없어 다음 날 예약 실행은 그대로 돎.
+- 근거 없는 코드가 남은 글은 공개하지 않고 `draft`로 남김. 실패로 끝내지 않으므로 다음 날 실행에 영향이 없음.
+
+### 본문이 인용할 코드
+
+- `scripts/lib/ai.mjs:8-17`: 폴백 모델 목록을 환경 변수로.
+- `scripts/lib/ai.mjs:19-28`: 재시도 간격, 상한, 모델당 시도 횟수, 요청 제한 시간, 다시 해 볼 만한 상태 코드.
+- `scripts/lib/ai.mjs:80-86`: Retry-After 읽기. 헤더가 없을 때 `Number(null)`이 0이 되는 함정을 피함(`header === null` 확인).
+- `scripts/lib/ai.mjs:91-103`: `callWithRetry`. `Math.min(서버가 준 시간 ?? 기본값 × 시도, 60초)`.
+- `scripts/lib/ai.mjs:105-125`: `chat`의 체인. 400·401은 바로 멈춤(120행).
+- `scripts/lib/grounding.mjs:4-15`: 자리표시자 주소, 흔한 도구 목록, 셸 블록만 옵션 검사.
+- `scripts/lib/grounding.mjs:22-47`: `findUngrounded`.
+- `scripts/write.mjs:88-100`: 문체와 근거를 한 번에 보는 `review`.
+- `scripts/write.mjs:111-132`: 다시 쓰기와 실패 시 첫 초안.
+- `scripts/write.mjs:134-145`: 근거 없는 코드가 남으면 `draft`.
+
+### 독자가 칠 명령과 출력
+
+```bash
+MOCK_AI=1 node scripts/write.mjs --dry-run
+```
+
+```text
+[점검] 기준 초과: 금칙 표현 2, 글 소개 문장 2, 번호 열거 3, 원문에 없는 코드 3. 교정 지시를 붙여 한 번 다시 씁니다.
+  원문에 없음: pgvector-tune --index  (pgvector-tune --index hnsw --memory-budget 2GB)
+  원문에 없음: pgvector-tune --memory-budget  (pgvector-tune --index hnsw --memory-budget 2GB)
+  원문에 없음: bench.vectorlab.dev  (curl https://bench.vectorlab.dev/run)
+[점검] 다시 쓴 글: 기준 통과
+[작성] 제목: 벡터 검색 인덱스, 만들기 전에 맞춰 둘 것들
+[작성] 슬러그: 2026-12-06-벡터-검색-인덱스-만들기-전에-맞춰-둘-것들 (published)
+```
+
+(연습 모드 출력)
+
+다시 써도 근거 없는 코드가 남는 경우(실험: `rewrite.txt`를 잠시 `write.txt`와 같게 바꿈, 연습 모드, 실제 실행):
+
+```text
+[점검] 다시 쓴 글: 금칙 표현 2, 글 소개 문장 2, 번호 열거 3, 원문에 없는 코드 3
+[점검] 원문에 없는 코드가 남아 초안(draft)으로 저장합니다. 확인한 뒤 공개하세요.
+[작성] 슬러그: 2026-12-06-벡터-검색-인덱스-만들기-전에-맞춰-둘-것들 (draft)
+```
+
+다시 쓰기가 실패하는 경우(실험: `rewrite.txt`를 잠시 치움, 연습 모드, 실제 실행):
+
+```text
+[점검] 다시 쓰기 실패, 첫 초안을 씁니다: ENOENT: no such file or directory, open '.../fixtures/ai/rewrite.txt'
+[점검] 원문에 없는 코드가 남아 초안(draft)으로 저장합니다. 확인한 뒤 공개하세요.
+```
+
+폴백과 재시도는 가짜 `fetch`로 확인합니다(실제 Gemini 호출 없음).
+
+```bash
+node --test test/ai.test.mjs
+```
+
+```text
+[AI] m1 응답 503: error / 0초 뒤 다시 시도
+[AI] m1 포기, 다음 모델로 넘어갑니다
+✔ 503이 두 번 나면 다음 모델로 넘어간다
+[AI] m1 응답 429: error / 0초 뒤 다시 시도
+✔ 429는 Retry-After 만큼 기다렸다가 같은 모델로 다시 한다
+[AI] m1 요청 실패: fetch failed / 0초 뒤 다시 시도
+✔ 네트워크 오류도 다시 해 볼 만한 오류로 본다
+✔ 400은 다른 모델로 가도 같으니 바로 멈춘다
+✔ 모든 모델이 실패하면 마지막 오류를 알려 준다
+```
+
+(테스트에서는 기다리는 시간을 1ms로 줄임. 실제 기본값은 10초, 20초, 상한 60초)
+
+로컬 DB(연습 모드, 실제 실행)에 저장된 글: `status = published`, `style.ungroundedFirst[0].value = "pgvector-tune --index"`, `style.ungroundedFinal = []`.

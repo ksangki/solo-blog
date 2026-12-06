@@ -19,7 +19,7 @@ test('write --dry-run 이 고정 응답으로 글을 만든다', () => {
   const out = run('write.mjs');
   assert.match(out, /고른 글: Postgres에서 벡터 검색 인덱스를/);
   assert.match(out, /제목: 벡터 검색 인덱스, 만들기 전에 맞춰 둘 것들/);
-  assert.match(out, /\[문체\] 다시 쓴 글: 기준 통과/);
+  assert.match(out, /\[점검\] 다시 쓴 글: 기준 통과/);
 });
 
 test('PUBLISH_MODE=draft 면 초안으로 만든다', () => {
