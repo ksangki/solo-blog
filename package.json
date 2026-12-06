@@ -12,13 +12,15 @@
     "build": "next build",
     "start": "next start",
     "test": "node --test test/*.test.mjs",
-    "check-db": "node scripts/check-db.mjs"
+    "check-db": "node scripts/check-db.mjs",
+    "collect": "node scripts/collect.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",
     "next": "16.5.0",
     "react": "19.2.9",
-    "react-dom": "19.2.9"
+    "react-dom": "19.2.9",
+    "rss-parser": "3.13.0"
   },
   "devDependencies": {
     "@types/node": "22.20.7",

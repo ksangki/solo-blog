@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 연습 모드용 가짜 피드입니다. 제목과 내용은 모두 지어낸 예시이고, 주소는 example 도메인입니다. -->
+<rss version="2.0">
+  <channel>
+    <title>연습용 뉴스 피드 A</title>
+    <link>https://news.example.org/</link>
+    <description>연습 모드에서 쓰는 가짜 피드</description>
+    <item>
+      <title>Postgres에서 벡터 검색 인덱스를 처음 만들어 본 기록</title>
+      <link>https://news.example.org/topic?id=101</link>
+      <pubDate>Mon, 30 Nov 2026 01:00:00 GMT</pubDate>
+      <description>pgvector 확장으로 1536차원 임베딩 10만 건에 HNSW 인덱스를 만든 기록입니다. 인덱스를 만드는 데 걸린 시간과, maintenance_work_mem 값을 바꿨을 때 달라진 점, 검색 결과의 재현율을 직접 재 본 숫자를 정리했습니다.</description>
+    </item>
+    <item>
+      <title>pgvector HNSW 인덱스에 메모리를 얼마나 줘야 하나</title>
+      <link>https://news.example.org/topic?id=102</link>
+      <pubDate>Mon, 30 Nov 2026 03:00:00 GMT</pubDate>
+      <description>HNSW 인덱스는 만들 때 메모리를 많이 씁니다. 메모리가 모자라면 디스크를 쓰면서 시간이 몇 배로 늘어납니다. 작은 서버에서 인덱스를 만들 때 m과 ef_construction 값을 어떻게 낮췄는지, 그때 검색 품질이 얼마나 떨어졌는지 비교합니다.</description>
+    </item>
+    <item>
+      <title>AI 코딩 에이전트가 쓴 테스트를 믿어도 될까</title>
+      <link>https://news.example.org/topic?id=103</link>
+      <pubDate>Tue, 01 Dec 2026 02:00:00 GMT</pubDate>
+      <description>에이전트가 쓴 테스트가 모두 통과했는데 버그가 그대로 남아 있던 사례를 모았습니다. 기대값을 구현 코드에서 그대로 복사한 테스트, 예외를 삼키는 테스트, 아무것도 확인하지 않는 테스트를 어떻게 찾아냈는지 설명합니다.</description>
+    </item>
+    <item>
+      <title>새 터미널 앱 공개</title>
+      <link>https://news.example.org/topic?id=104</link>
+      <pubDate>Tue, 01 Dec 2026 05:00:00 GMT</pubDate>
+      <description>새 터미널 앱이 나왔습니다.</description>
+    </item>
+    <item>
+      <title>Show: 혼자 만든 RSS 읽기 도구</title>
+      <link>https://news.example.org/topic?id=105</link>
+      <pubDate>Wed, 02 Dec 2026 01:00:00 GMT</pubDate>
+      <description>여러 피드를 한 화면에 모아 읽는 도구를 주말 동안 만들었습니다. 같은 글이 여러 피드에 올라오면 주소에서 추적용 파라미터를 떼고 비교해 하나로 합칩니다. 피드마다 요약 길이가 달라서 생긴 문제도 적었습니다.</description>
+    </item>
+    <item>
+      <title>에이전트가 만든 테스트, 이렇게 검토합니다</title>
+      <link>https://blog.example.com/agent-test-review?utm_source=rss&amp;utm_medium=feed#comments</link>
+      <pubDate>Wed, 02 Dec 2026 04:00:00 GMT</pubDate>
+      <description>코드 리뷰에서 에이전트가 만든 테스트를 볼 때 쓰는 체크리스트입니다. 테스트가 실패하는 경우를 먼저 만들어 보는지, 기대값이 어디서 왔는지, 목(mock)이 실제 동작을 가리고 있지 않은지를 확인합니다.</description>
+    </item>
+  </channel>
+</rss>

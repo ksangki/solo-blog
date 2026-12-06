@@ -1,0 +1,15 @@
+{
+  "maxItemsPerFeed": 30,
+  "feeds": [
+    {
+      "name": "geeknews",
+      "url": "https://news.hada.io/rss/news",
+      "fixture": "fixtures/rss/geeknews.xml"
+    },
+    {
+      "name": "velopers",
+      "url": "https://www.velopers.kr/rss.xml",
+      "fixture": "fixtures/rss/velopers.xml"
+    }
+  ]
+}

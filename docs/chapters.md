@@ -162,3 +162,78 @@ Route (app)
 ```bash
 npx supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
 ```
+
+## ch03: 수집
+
+### 바꾼 파일
+
+| 파일 | 내용 |
+|------|------|
+| `supabase/migrations/002_trends.sql` | `trends` 표. `url`은 unique, `has_excerpt` 표시. 정책 없음(anon 읽기 불가) |
+| `config/feeds.json` | 기본 피드 2개(GeekNews, Velopers)와 각 연습용 파일 경로 |
+| `scripts/lib/feeds.mjs` | 주소 다듬기, 발췌 판정, 중복 제거, 피드 읽기 |
+| `scripts/collect.mjs` | 수집 스크립트. `--dry-run`, `MOCK_AI=1`(연습 모드) |
+| `fixtures/rss/*.xml` | 연습용 가짜 피드 2개(지어낸 글 12건, example 도메인) |
+| `test/feeds.test.mjs` | 주소 다듬기, 발췌 판정, 중복 제거, 연습 피드 건수 |
+| `package.json` | rss-parser 3.13.0, `npm run collect` |
+
+연습용 피드에는 일부러 넣은 것이 있습니다: 두 피드에 같은 글(한쪽 주소에 `utm_`과 `#comments`), 발췌가 짧은 글 2건, 사람 확인 페이지가 수집된 글 1건, `topic?id=101`처럼 쿼리가 글을 가리키는 주소.
+
+### 본문이 인용할 코드
+
+- `scripts/lib/feeds.mjs:12-25`: `normalizeUrl`. 해시와 `utm_`만 떼고 쿼리는 남기는 이유(주석 12-14행).
+- `scripts/lib/feeds.mjs:6-10`: `MIN_EXCERPT = 80`과 확인 페이지 문구.
+- `scripts/lib/feeds.mjs:61-73`: `dedupe`. 주소 또는 제목(공백·문장 부호 무시)이 같으면 먼저 온 것만.
+- `scripts/lib/feeds.mjs:79-95`: 내려받기는 `fetch`(15초 제한), 읽기는 rss-parser.
+- `scripts/lib/feeds.mjs:97-110`: 피드 하나가 실패해도 계속.
+- `scripts/collect.mjs:20-30`: 이미 저장한 주소를 빼고 새 글만 남기기.
+- `scripts/collect.mjs:46-47`: 모든 피드가 실패했을 때만 실패로 끝냄.
+
+### 확인한 사실: rss-parser의 parseURL은 프로세스를 끝내지 않았다
+
+처음에는 rss-parser의 `parseURL`로 내려받았습니다. 실제 피드로 `--dry-run`을 돌리자 결과는 2초 안에 다 찍혔는데 프로세스가 200초 넘게 끝나지 않았습니다(Node 26.13, 연습용 파일을 읽을 때는 바로 끝남). 내려받기를 `fetch` + `AbortSignal.timeout(15000)`로 바꾸고 rss-parser에는 `parseString`만 맡기자 2초에 끝났습니다. GitHub Actions에서 잡이 끝나지 않고 시간만 쓰는 일을 막으려는 변경입니다.
+
+### 독자가 칠 명령과 출력
+
+```bash
+MOCK_AI=1 node scripts/collect.mjs --dry-run   # DB 없이, 인터넷 없이
+```
+
+```text
+[수집] 연습 모드(fixtures) 중복 제거 후 11건, 새 글 11건 (발췌 있음 8, 발췌 없음 3)
+  ○ [geeknews] Postgres에서 벡터 검색 인덱스를 처음 만들어 본 기록
+  ○ [geeknews] pgvector HNSW 인덱스에 메모리를 얼마나 줘야 하나
+  ○ [geeknews] AI 코딩 에이전트가 쓴 테스트를 믿어도 될까
+  × [geeknews] 새 터미널 앱 공개
+  ○ [geeknews] Show: 혼자 만든 RSS 읽기 도구
+  ○ [geeknews] 에이전트가 만든 테스트, 이렇게 검토합니다
+  ○ [velopers] 벡터 검색 결과가 이상할 때 먼저 볼 세 가지
+  ○ [velopers] GitHub Actions 예약 실행이 늦게 도는 이유
+  ○ [velopers] Next.js 16에서 동적 라우트 params 다루기
+  × [velopers] 지난주 밋업 후기
+  × [velopers] 확인 페이지만 수집된 글
+[수집] --dry-run: DB에 쓰지 않았습니다.
+```
+
+(연습 모드 출력. 12건 중 같은 글 1건이 합쳐져 11건)
+
+DB에 저장(로컬 DB, 연습 모드, 실제 실행). 두 번째 실행은 이미 저장한 주소를 빼서 0건입니다.
+
+```bash
+MOCK_AI=1 npm run collect
+MOCK_AI=1 npm run collect
+```
+
+```text
+[수집] 11건 저장했습니다.
+...
+[수집] 연습 모드(fixtures) 중복 제거 후 11건, 새 글 0건 (발췌 있음 0, 발췌 없음 0)
+```
+
+```sql
+select source, count(*), sum(case when has_excerpt then 1 else 0 end) from trends group by source;
+--  velopers | 5 | 3
+--  geeknews | 6 | 5
+```
+
+실제 공개 피드로 `--dry-run`(DB 없이, 2026-12-06 실행): `중복 제거 후 40건, 새 글 40건 (발췌 있음 40, 발췌 없음 0)`, 피드마다 20건씩. 글 제목은 날마다 바뀌므로 싣지 않습니다.

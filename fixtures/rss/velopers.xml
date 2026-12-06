@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 연습 모드용 가짜 피드입니다. 제목과 내용은 모두 지어낸 예시이고, 주소는 example 도메인입니다. -->
+<rss version="2.0">
+  <channel>
+    <title>연습용 뉴스 피드 B</title>
+    <link>https://blog.example.com/</link>
+    <description>연습 모드에서 쓰는 가짜 피드</description>
+    <item>
+      <title>에이전트가 만든 테스트, 이렇게 검토합니다</title>
+      <link>https://blog.example.com/agent-test-review</link>
+      <pubDate>Wed, 02 Dec 2026 04:00:00 GMT</pubDate>
+      <description>코드 리뷰에서 에이전트가 만든 테스트를 볼 때 쓰는 체크리스트입니다. 테스트가 실패하는 경우를 먼저 만들어 보는지, 기대값이 어디서 왔는지, 목(mock)이 실제 동작을 가리고 있지 않은지를 확인합니다.</description>
+    </item>
+    <item>
+      <title>벡터 검색 결과가 이상할 때 먼저 볼 세 가지</title>
+      <link>https://blog.example.com/vector-search-debug</link>
+      <pubDate>Tue, 01 Dec 2026 08:00:00 GMT</pubDate>
+      <description>임베딩 검색이 엉뚱한 글을 돌려줄 때 확인할 것들입니다. 저장할 때와 검색할 때 같은 임베딩 모델과 차원을 썼는지, 코사인 거리와 내적을 섞어 쓰지 않았는지, 인덱스를 만든 뒤에 데이터를 크게 바꾸지 않았는지 차례로 봅니다.</description>
+    </item>
+    <item>
+      <title>GitHub Actions 예약 실행이 늦게 도는 이유</title>
+      <link>https://blog.example.com/actions-schedule-delay</link>
+      <pubDate>Mon, 30 Nov 2026 10:00:00 GMT</pubDate>
+      <description>cron으로 07시에 걸어 둔 워크플로가 09시가 넘어서 도는 일이 잦습니다. 예약 실행은 정시에 몰리는 요청을 나눠 처리하느라 늦어질 수 있고, 저장소에 60일 동안 활동이 없으면 예약 자체가 꺼집니다. 정시를 피해 분 단위를 어긋나게 잡는 방법을 소개합니다.</description>
+    </item>
+    <item>
+      <title>Next.js 16에서 동적 라우트 params 다루기</title>
+      <link>https://blog.example.com/nextjs-16-params</link>
+      <pubDate>Wed, 02 Dec 2026 06:00:00 GMT</pubDate>
+      <description>Next.js 16에서는 페이지가 받는 params가 Promise입니다. await로 꺼내야 하고, 한국어처럼 인코딩된 글자가 든 주소 조각은 decodeURIComponent로 풀어야 원래 글자와 비교할 수 있습니다. 잘못된 퍼센트 표기가 들어오면 예외가 나므로 감싸 두는 편이 안전합니다.</description>
+    </item>
+    <item>
+      <title>지난주 밋업 후기</title>
+      <link>https://blog.example.com/meetup-review</link>
+      <pubDate>Thu, 03 Dec 2026 01:00:00 GMT</pubDate>
+      <description>즐거운 시간이었습니다. 다음에 또 만나요.</description>
+    </item>
+    <item>
+      <title>확인 페이지만 수집된 글</title>
+      <link>https://blog.example.com/blocked-page</link>
+      <pubDate>Thu, 03 Dec 2026 02:00:00 GMT</pubDate>
+      <description>Just a moment... Enable JavaScript and cookies to continue. This page checks that you are a human before letting you read the article.</description>
+    </item>
+  </channel>
+</rss>
