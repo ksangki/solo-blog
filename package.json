@@ -11,9 +11,11 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "check-db": "node scripts/check-db.mjs"
   },
   "dependencies": {
+    "@supabase/supabase-js": "2.119.2",
     "next": "16.5.0",
     "react": "19.2.9",
     "react-dom": "19.2.9"

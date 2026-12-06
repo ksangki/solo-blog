@@ -37,6 +37,15 @@ npm test         # 테스트
 npm run build    # 배포용 빌드
 ```
 
+## 데이터베이스 준비 (2장부터)
+
+둘 중 하나를 고릅니다.
+
+- **클라우드**: Supabase 프로젝트를 만들고, SQL Editor에서 `supabase/migrations/` 의 파일을 번호 순서대로 실행합니다(예시 글을 넣으려면 `supabase/seed.sql`도). 프로젝트 설정의 API 화면에서 주소와 키를 복사합니다.
+- **로컬**(Docker 필요): `npx supabase start` 한 번이면 마이그레이션과 예시 글까지 들어갑니다. `npx supabase status`로 주소와 키를 봅니다.
+
+`.env.example`을 `.env.local`로 복사해 값을 채우고, `npm run check-db`로 확인합니다. 환경 변수가 없으면 화면은 `content/posts`의 샘플 글을 보여 줍니다.
+
 ## 비용과 약관
 
 이 저장소는 무료 등급만으로 따라 할 수 있게 만들었습니다. 다만 무료 등급에는 조건이 있습니다.

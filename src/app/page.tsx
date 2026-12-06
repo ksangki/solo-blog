@@ -1,6 +1,9 @@
 import Link from 'next/link';
 import { getPublishedPosts } from '@/lib/posts';
 
+// 요청이 올 때마다 DB에서 읽습니다. 새 글이 저장되면 바로 보입니다.
+export const dynamic = 'force-dynamic';
+
 export default async function HomePage() {
   const posts = (await getPublishedPosts()).slice(0, 3);
 

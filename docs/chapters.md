@@ -84,3 +84,81 @@ Route (app)
 /blog/%EC%B2%AB-%EA%B8%80-%EB%B8%94%EB%A1%9C%EA%B7%B8%EB%A5%BC-%EC%8B%9C%EC%9E%91%ED%95%98%EB%A9%B0 200
 /blog/nope 404
 ```
+
+## ch02: 글 창고
+
+### 바꾼 파일
+
+| 파일 | 내용 |
+|------|------|
+| `supabase/migrations/001_posts.sql` | `posts` 표, RLS 켜기, anon은 `status = 'published'`만 읽는 정책 |
+| `supabase/seed.sql` | 공개 글 1편, 초안 1편 |
+| `supabase/config.toml` | `npx supabase init`이 만든 로컬 Supabase 설정(손대지 않음) |
+| `src/lib/supabase.ts` | anon 키로 만드는 화면용 클라이언트. 설정이 없으면 `null` |
+| `src/lib/posts.ts` | DB에서 읽기. 설정이 없으면 1장 샘플 글 |
+| `src/app/page.tsx`, `src/app/blog/page.tsx` | `export const dynamic = 'force-dynamic'` |
+| `scripts/lib/env.mjs` | `.env.local`을 `process.loadEnvFile`로 읽기 |
+| `scripts/lib/db.mjs` | 스크립트용 클라이언트(서비스 롤, anon) |
+| `scripts/check-db.mjs` | anon과 서비스 롤로 각각 세어 RLS 확인 |
+| `.env.example` | 변수 이름 3개(값 없음) |
+| `test/migrations.test.mjs` | 모든 표에 RLS가 켜져 있는지, anon 쓰기 정책이 없는지 |
+
+### 본문이 인용할 코드
+
+- `supabase/migrations/001_posts.sql:19-26`: RLS를 켜고 anon에게 published만 허락하는 정책.
+- `src/lib/supabase.ts:5-10`: 화면은 anon 키만 씀. 서비스 롤 키를 화면에 두지 않는 이유(주석 2-3행).
+- `src/lib/posts.ts:39-40`: DB 설정이 없으면 샘플 글로 돌아감(DB를 만들기 전에도 화면이 열림).
+- `src/lib/posts.ts:46`: RLS가 있어도 코드에서 한 번 더 `status`를 거는 이유.
+- `scripts/lib/db.mjs:6-11`: 서비스 롤 클라이언트는 scripts에만.
+- `src/app/blog/page.tsx:5`: `force-dynamic`. 빌드할 때 DB를 읽지 않고, 새 글이 바로 보임.
+
+### 독자가 칠 명령과 출력
+
+로컬 Supabase(Docker 필요)로 확인했습니다. 클라우드 프로젝트라면 `001_posts.sql`과 `seed.sql`을 SQL Editor에 차례로 붙여 실행합니다.
+
+```bash
+npx supabase start          # 처음에는 이미지를 받느라 몇 분 걸림
+npx supabase status         # API URL, anon key, service_role key 확인 → .env.local
+npm run check-db
+```
+
+`npx supabase start` 출력 중 마이그레이션 부분(로컬 DB, 실제 실행):
+
+```text
+Applying migration 001_posts.sql...
+Seeding data from supabase/seed.sql...
+```
+
+`npm run check-db` (로컬 DB, 실제 실행):
+
+```text
+서비스 롤: 2편 (초안 포함)
+anon     : 1편 (화면에 보이는 글)
+RLS 확인: anon에게는 published 글만 보입니다.
+```
+
+`npm run build && npm run start` 후 (로컬 DB, 실제 실행):
+
+```text
+/blog 목록: 글 창고를 파일에서 데이터베이스로 옮겼습니다   (초안은 목록에 없음)
+/blog/글-창고를-옮겼습니다          200
+/blog/아직-공개하지-않은-초안        404
+```
+
+빌드 출력에서 DB를 읽는 화면이 `ƒ (Dynamic)`으로 바뀝니다.
+
+```text
+Route (app)
+┌ ƒ /
+├ ○ /_not-found
+├ ƒ /blog
+└ ƒ /blog/[slug]
+```
+
+### 참고: 로컬 Supabase를 가볍게 띄우기
+
+저장소를 만들 때는 필요 없는 서비스를 빼고 띄웠습니다. 키를 `status`로 보려면 인증 서비스(gotrue)는 켜 두어야 했습니다(뺐더니 `status`에 키가 나오지 않음).
+
+```bash
+npx supabase start -x realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+```
