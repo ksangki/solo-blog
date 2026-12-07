@@ -181,7 +181,7 @@ Antigravity는 저장소 맨 위의 `AGENTS.md`나 `GEMINI.md`를 머리말 없�
 2. `YOUR_PROJECT_REF`를 내 프로젝트 ID로 바꿉니다. 프로젝트 주소 `https://<프로젝트 ID>.supabase.co`의 앞부분입니다. 키나 토큰을 넣는 칸은 없습니다.
 3. Antigravity를 다시 열면 브라우저 로그인 창이 뜹니다. 로그인해 연결합니다.
 4. 테이블을 만드는 동안 에이전트가 도구를 쓸 때마다 승인 창이 뜹니다. 무엇을 하는지 읽고 누릅니다.
-5. `npm run doctor`에서 표와 열이 모두 ✅이면, `.agents/mcp_config.readonly.example.json`의 내용으로 `.agents/mcp_config.json`을 바꿔 읽기 전용(`read_only=true`)으로 돌립니다.
+5. `npm run doctor`에서 표와 열이 모두 ✅이면, `.agents/mcp_config.readonly.example.json`의 내용으로 `.agents/mcp_config.json`을 바꿔 읽기 전용(`read_only=true`)으로 돌립니다. 이때 예시의 `YOUR_PROJECT_REF`도 2단계처럼 내 프로젝트 ID로 다시 바꿉니다.
 
 설정 파일을 화면에서 열려면: 앱은 사이드바 Customizations → Installed → MCP Servers, IDE는 에이전트 창 위의 ··· → MCP Servers → Manage MCP Servers → View raw config.
 
