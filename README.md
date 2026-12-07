@@ -37,6 +37,8 @@ npm test         # 테스트
 npm run build    # 배포용 빌드
 ```
 
+설치나 설정이 맞는지 모르겠으면 `npm run doctor`로 점검하세요([docs/easy-path.md](docs/easy-path.md)).
+
 ## 데이터베이스 준비 (2장부터)
 
 둘 중 하나를 고릅니다.
