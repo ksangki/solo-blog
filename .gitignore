@@ -13,3 +13,5 @@ supabase/.branches/
 summary.md
 # next dev(Next.js 16.5)가 AI 코딩 도구용 안내 파일을 저절로 만듭니다. 저장소에는 넣지 않습니다.
 AGENTS.md
+# Antigravity 커넥터 설정(실제 파일). 예시는 .agents/*.example.json 에 있습니다.
+.agents/mcp_config.json

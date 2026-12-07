@@ -142,3 +142,154 @@ SETUP_PAGE=1: 200
 | `scripts/doctor.mjs` | 터미널 점검 |
 | `src/app/setup/page.tsx` | /setup 화면 |
 | `test/checks.test.mjs` | 판정 함수 테스트, doctor 출력에 값이 나오지 않는지 검사 |
+| `GEMINI.md` | Antigravity 에이전트가 늘 읽는 규칙(단계, 금지 사항) |
+| `.agents/mcp_config.example.json`, `.agents/mcp_config.readonly.example.json` | Supabase 커넥터 설정 예시(준비용, 읽기 전용). 실제 파일 `.agents/mcp_config.json`은 `.gitignore` |
+| `test/agent-files.test.mjs` | 설정 예시에 토큰 칸이 없는지, 읽기 전용 구분, `.gitignore`, `GEMINI.md` 규칙 확인 |
+
+## 에이전트와 함께 만들기 (Google Antigravity)
+
+코드를 직접 쓰지 않고 Antigravity의 에이전트에게 말로 맡겨 만드는 길입니다. 에이전트는 저장소 맨 위의 `GEMINI.md`를 늘 읽고 그 규칙대로 일합니다.
+
+> 근거: 아래 공식 문서를 2026-12-07에 읽고 정리했습니다. 서비스 화면과 조건은 바뀔 수 있으니 시작할 때 다시 확인하세요.
+> antigravity.google/docs/rules/, /docs/mcp/, /docs/permissions/, /docs/plans/, antigravity.google/pricing, antigravity.google/terms/,
+> supabase.com/docs/guides/getting-started/mcp, vercel.com/docs/agent-resources/vercel-mcp,
+> github.com/github/github-mcp-server(docs/installation-guides/install-antigravity.md)
+
+### 시작하기 전에
+
+- **개인 Google 계정**으로 로그인합니다. 회사·학교(Workspace) 계정은 쓰지 않고, 회사 자료는 넣지 않습니다. Antigravity는 만 18세 이상만 쓸 수 있습니다.
+- **데이터 사용:** 약관에 따르면 대화와 사용 기록은 저장되어 Google의 제품과 기계 학습 기술을 평가·개발·개선하는 데 쓰이고, Google 직원과 계약자가 볼 수 있습니다. 원하지 않으면 설정에서 데이터 사용 방식을 바꿀 수 있다고 되어 있습니다(약관은 "navigate to settings"라고만 적어 메뉴 위치는 확인하지 못했습니다). 그래서 키·비밀번호는 대화창에 붙여 넣지 않습니다.
+- **무료 한도:** 무료 개인 요금제는 한 주 단위로 채워지는 한도가 있습니다. 한도의 숫자는 공개되어 있지 않고, 한도는 바뀔 수 있다고 적혀 있습니다. 다 쓰면 다음 주까지 기다리거나 유료로 올려야 하니 실습을 한 주에 몰아서 하지 마세요.
+- **권한 프리셋은 Default**로 둡니다. Turbo(모든 명령을 묻지 않고 실행)와 원격 에이전트는 쓰지 않습니다. Permissions의 Deny 규칙에 `command(rm -rf)`, `command(sudo)`를 넣어 두면 더 안전합니다.
+- **승인 창**이 뜨면 명령의 첫 단어와 무엇을 하려는지 한 줄 읽고 누릅니다. 지우기(`rm`, `DROP`, `delete`)와 처음 보는 주소로 무언가를 보내는 동작은 거절합니다.
+
+### 안내 파일: GEMINI.md
+
+Antigravity는 저장소 맨 위의 `AGENTS.md`나 `GEMINI.md`를 머리말 없이 늘 읽습니다. 이 저장소는 `GEMINI.md`를 씁니다. `AGENTS.md`는 Next.js 16.5의 `next dev`가 저절로 만들고 고치는 파일이라 `.gitignore`에 넣어 두었기 때문입니다. `.agents/rules/` 폴더는 머리말을 빠뜨리면 조용히 무시되어 쓰지 않습니다.
+
+### 커넥터(MCP)
+
+| 서비스 | 쓰는가 | 방법 |
+|--------|--------|------|
+| Supabase | 씁니다 | 한 프로젝트로 묶고(`project_ref`) 브라우저 로그인(OAuth). **준비 때만 쓰기 허용**, 테이블을 다 만들면 읽기 전용 |
+| GitHub | 쓰지 않습니다 | 저장소 만들기·Secrets는 웹 화면, 코드 올리기는 에이전트가 터미널에서 `git`으로(승인 창 확인). 원격 커넥터는 토큰을 설정 파일에 그대로 적어야 하고, Secrets를 다루는 도구가 없어 얻는 것이 적습니다 |
+| Vercel | 연결되면 읽기 도구만 | 아래 예시. Antigravity는 Vercel 문서의 지원 목록에 없어 연결이 되는지 확인하지 못했습니다. 안 되면 웹 화면만 씁니다 |
+
+**Supabase 설정 순서**
+
+1. 예시 파일을 복사합니다: `.agents/mcp_config.example.json` → `.agents/mcp_config.json`(이 파일은 `.gitignore`에 있어 올라가지 않습니다).
+2. `YOUR_PROJECT_REF`를 내 프로젝트 ID로 바꿉니다. 프로젝트 주소 `https://<프로젝트 ID>.supabase.co`의 앞부분입니다. 키나 토큰을 넣는 칸은 없습니다.
+3. Antigravity를 다시 열면 브라우저 로그인 창이 뜹니다. 로그인해 연결합니다.
+4. 테이블을 만드는 동안 에이전트가 도구를 쓸 때마다 승인 창이 뜹니다. 무엇을 하는지 읽고 누릅니다.
+5. `npm run doctor`에서 표와 열이 모두 ✅이면, `.agents/mcp_config.readonly.example.json`의 내용으로 `.agents/mcp_config.json`을 바꿔 읽기 전용(`read_only=true`)으로 돌립니다.
+
+설정 파일을 화면에서 열려면: 앱은 사이드바 Customizations → Installed → MCP Servers, IDE는 에이전트 창 위의 ··· → MCP Servers → Manage MCP Servers → View raw config.
+
+Supabase 문서의 주의(원문 요약): 커넥터는 내 개발자 권한으로 움직이고, 위험한 SQL을 묻는 확인은 모든 경우를 잡지 못하며, 데이터 속 지시문을 막는 장치도 완전하지 않습니다. 도구 실행마다 사람이 승인하는 설정을 켜 둡니다. 커넥터에는 서비스 롤 키를 돌려주는 도구가 없습니다.
+
+**Vercel 예시(연결 확인 전이라 파일로 두지 않음)**
+
+```json
+{
+  "mcpServers": {
+    "vercel": {
+      "serverUrl": "https://mcp.vercel.com",
+      "enabledTools": [
+        "list_projects",
+        "get_project",
+        "list_deployments",
+        "get_deployment",
+        "get_deployment_build_logs",
+        "get_runtime_logs",
+        "get_runtime_errors"
+      ]
+    }
+  }
+}
+```
+
+`enabledTools`에 적은 읽기 도구만 에이전트에게 보입니다. `get_project_env`와 `filter_project_envs`는 넣지 않습니다. 환경 변수의 실제 값(복호화한 값)을 돌려주어 키가 대화에 올라올 수 있기 때문입니다. 연결하면 내 Vercel 계정과 같은 권한을 주게 되므로, 로그인 동의 화면에서 주소가 `mcp.vercel.com`인지 확인합니다.
+
+### 단계별 안내
+
+웹 화면 메뉴 이름은 2026-12-07 기준으로 적었고, Antigravity 외 서비스의 메뉴는 이번에 화면으로 다시 확인하지 않았습니다. 이름이 다르면 비슷한 메뉴를 찾으세요.
+
+#### 1. 준비
+
+- 에이전트에게 이렇게 말하세요
+  - 「이 저장소를 내 컴퓨터에서 돌릴 준비가 됐는지 확인해 줘. 필요한 걸 설치하고 npm run doctor 결과를 보여 줘.」
+- 웹 화면에서 할 일: nodejs.org에서 LTS 버전 설치(22.18 이상).
+- 확인: `npm run doctor`에서 Node와 패키지 설치가 ✅.
+
+#### 2. 로컬 실행
+
+- 에이전트에게 이렇게 말하세요
+  - 「블로그를 내 컴퓨터에서 띄워 줘. 열 주소를 알려 주고, 샘플 글이 보이는지 같이 확인하자.」
+- 웹 화면에서 할 일: 없음. 브라우저로 http://localhost:3000 을 엽니다.
+- 확인: 첫 화면과 `/blog`에 샘플 글 2편.
+
+#### 3. Supabase
+
+- 에이전트에게 이렇게 말하세요
+  - 「Supabase 커넥터가 연결됐어. supabase/migrations 의 파일을 번호 순서대로 적용하고 싶어. 각 파일이 무엇을 만드는지 먼저 설명하고, 하나씩 내 승인을 받고 실행해 줘.」
+  - 「표를 다 만들었으면 커넥터를 읽기 전용으로 바꾸는 방법을 알려 줘.」
+- 웹 화면에서 할 일
+  - supabase.com에서 새 프로젝트 만들기(무료 요금제).
+  - Project Settings → API(또는 API Keys)에서 Project URL, anon(publishable) 키, service_role(secret) 키를 확인하고, `.env.example`을 복사한 `.env.local`에 **직접** 붙여 넣기. 대화창에는 붙이지 않습니다.
+  - 커넥터를 쓰지 않는다면: 왼쪽 메뉴 SQL Editor에서 `supabase/migrations/` 파일 내용을 번호 순서대로 붙여 넣고 Run.
+- 확인: `npm run doctor`에서 Supabase 연결, 표·열, vector 확장이 모두 ✅.
+
+#### 4. 첫 글(연습 모드)
+
+- 에이전트에게 이렇게 말하세요
+  - 「키 없이 연습 모드로 소식을 모으고 글을 한 편 써 줘. 초안으로 저장해서 내가 먼저 읽을 수 있게 해 줘.」(에이전트는 `MOCK_AI=1`, `PUBLISH_MODE=draft`로 실행합니다)
+  - 「초안 목록을 보여 주고, 내가 고른 글을 공개해 줘.」(`npm run publish`)
+- 웹 화면에서 할 일: 없음.
+- 확인: `npm run doctor` 모두 ✅, 공개한 뒤 `/blog`에 글이 보임.
+
+#### 5. 실제 키
+
+- 에이전트에게 이렇게 말하세요
+  - 「Gemini 키를 .env.local 에 넣었어. 값은 보여 주지 말고, 키가 맞는지만 확인해 줘.」(`npm run doctor -- --online`)
+- 웹 화면에서 할 일: Google AI Studio(aistudio.google.com)의 API 키 화면에서 키를 만들고 `.env.local`의 `GEMINI_API_KEY=` 뒤에 직접 붙여 넣기.
+- 확인: `npm run doctor -- --online`에서 Gemini API 키 ✅.
+
+#### 6. GitHub에 올리기
+
+- 에이전트에게 이렇게 말하세요
+  - 「GitHub에 빈 공개 저장소를 만들었어. 주소는 https://github.com/내-이름/solo-blog-starter 야. 올리기 전에 git status 를 보여 주고 .env.local 이 없는지 확인한 다음 올려 줘.」
+- 웹 화면에서 할 일: github.com 오른쪽 위 + → New repository에서 빈 공개 저장소 만들기(README 추가 없이). 처음 `git push`할 때 브라우저 로그인 창이 뜨면 로그인.
+- 확인: `npm run doctor`에서 GitHub 원격 ✅.
+
+#### 7. Vercel
+
+- 에이전트에게 이렇게 말하세요
+  - 「Vercel에 배포했어. Vercel 환경 변수에는 무엇을 넣고 무엇을 넣지 말아야 하는지 다시 알려 줘.」
+  - 「배포가 실패했어. 빌드 로그를 읽고 원인을 설명해 줘. 고칠 때는 먼저 무엇을 바꿀지 말해 줘.」(Vercel 커넥터가 연결됐을 때)
+- 웹 화면에서 할 일
+  - vercel.com에서 Add New → Project → GitHub 저장소 가져오기.
+  - Settings → Environment Variables에 `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY` 두 개만 입력. 서비스 롤 키와 Gemini 키는 넣지 않습니다.
+  - 설정을 점검하고 싶으면 `SETUP_PAGE` = `1`을 잠시 넣고 다시 배포한 뒤 `/setup`을 엽니다. 다 보면 지웁니다.
+- 확인: 배포한 주소의 `/blog`가 열림, `/setup`이 모두 ✅.
+
+#### 8. 매일 실행
+
+- 에이전트에게 이렇게 말하세요
+  - 「매일 자동으로 글을 쓰게 하고 싶어. GitHub에서 어떤 Secrets와 Variables를 어디에 넣어야 하는지 이름만 알려 줘. 처음에는 초안으로 쌓이게 해 줘.」
+  - 「Actions 실행이 실패했어. 로그를 붙일게(키가 섞여 있지 않은지 먼저 봤어). 원인을 설명해 줘.」
+- 웹 화면에서 할 일
+  - 저장소 Settings → Secrets and variables → Actions에서 Secrets(`NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `GEMINI_API_KEY`)와 Variables(`PUBLISH_MODE` = `draft`) 입력.
+  - Actions 탭 → daily → Run workflow로 한 번 돌려 보기.
+- 확인: 실행 화면 요약에 "### 작성"이 보임, `npm run publish`로 초안 목록이 보임.
+
+#### 9. 트렌드
+
+- 에이전트에게 이렇게 말하세요
+  - 「이번 주 모은 소식을 주제별로 묶어서 기록해 줘. 연습 모드로 먼저 해 보고 결과를 설명해 줘.」
+- 웹 화면에서 할 일: 없음. 블로그의 `/trends`에서 주를 골라 봅니다.
+- 확인: `npm run doctor`에서 vector 확장과 trend_topics 표 ✅, `/trends`에 주제가 보임.
+
+### 막혔을 때
+
+- 에이전트에게 이렇게 말하세요
+  - 「npm run doctor 를 실행하고, ❌가 있으면 위에서부터 하나씩 같이 고치자.」
