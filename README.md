@@ -1,7 +1,7 @@
 # solo-blog-starter
 
 매일 공개 피드에서 개발 소식을 모아, AI로 글 한 편을 쓰고, 코드로 점검해 저장하는 작은 블로그입니다.
-실습서 「따라 만드는 혼자 운영되는 블로그」(가제)와 함께 장마다 하나씩 만들어 갑니다.
+실습서 「따라 만드는 AI 블로그」와 함께 장마다 하나씩 만들어 갑니다.
 
 ## 장별 태그
 
@@ -23,6 +23,7 @@ git checkout main   # 마지막 코드
 | ch07 | 7장 고장 대비 | 모델 폴백, 재시도, 지어낸 주소·옵션 검사 |
 | ch08 | 8장 트렌드 기록 | 임베딩으로 주별 주제 묶기, `/trends` 화면 |
 | ch09 | 9장 운영 | 비용·약관, 키 관리, 고장 났을 때 보는 곳 |
+| ch10 | 10장 책 | 한 달의 트렌드 기록을 저술 하네스에 넘기고 점검·공개, `/books` 화면 |
 
 장별로 바뀐 파일과 실행 결과는 [docs/chapters.md](docs/chapters.md)에, 매일 돌기 시작한 뒤의 운영(비용, 키 관리, 고장 났을 때 보는 곳)은 [docs/operations.md](docs/operations.md)에 있습니다.
 
@@ -56,6 +57,7 @@ npm run publish -- <슬러그>      # 그 글 공개
 ```
 
 Supabase 화면의 Table Editor에서 `posts`의 `status`를 `published`로 바꿔도 됩니다(`published_at`도 채움).
+
 ## 연습 모드
 
 키 없이도 끝까지 돌려 볼 수 있습니다.
@@ -90,9 +92,31 @@ MOCK_AI=1 node scripts/trends.mjs --dry-run
 node scripts/trends.mjs --week 2026-11-30   # 그 날짜가 든 주
 ```
 
+## 트렌드 기록으로 책 쓰기 (10장부터)
+
+한 달의 기록을 모아 책 한 권을 씁니다. 이 저장소는 재료를 만들고, 어느 달의 책이 어디까지 왔는지 적고, 다 쓴 책을 점검합니다. 글은 내 컴퓨터에서 도는 저술 하네스 [book-writer](https://github.com/ksangki/book-writer)(MIT, [원작](https://github.com/tobyilee/book-writer))가 씁니다.
+
+```bash
+npm run book -- request 2026-11                             # 책 쓰기 요청(달을 비우면 지난달)
+npm run book -- start 2026-11                               # books/2026-11/ 에 재료를 만들고 다음에 할 말을 알려 줌
+npm run book -- check 2026-11 ../book-writer/trend-2026-11  # 다 쓴 책 점검
+npm run book -- publish 2026-11 https://...                 # 읽어 본 뒤 /books 에 올림
+npm run book -- list                                        # 달마다 어디까지 왔는지
+```
+
+`.github/workflows/monthly.yml`이 매달 8일 아침(한국 시간)에 지난달 책을 요청해 둡니다. 쓰기와 공개는 저절로 하지 않습니다. 하네스는 Claude Code에서 돌고, Claude Code는 무료 계정으로 쓸 수 없습니다. 이 기능만 무료 등급 밖입니다.
+
+연습은 DB도 하네스도 없이 할 수 있습니다.
+
+```bash
+SKIP_ENV_FILE=1 MOCK_AI=1 npm run book -- request 2026-11 --dry-run
+SKIP_ENV_FILE=1 MOCK_AI=1 npm run book -- start 2026-11 --dry-run
+SKIP_ENV_FILE=1 MOCK_AI=1 npm run book -- check 2026-11 fixtures/books/sample --dry-run
+```
+
 ## 비용과 약관
 
-이 저장소는 무료 등급만으로 따라 할 수 있게 만들었습니다. 다만 무료 등급에는 조건이 있습니다.
+9장까지는 무료 등급만으로 따라 할 수 있게 만들었습니다. 10장의 책 쓰기에는 Claude Code를 쓸 수 있는 유료 계정이 필요합니다. 무료 등급에도 조건이 있습니다.
 
 - **Gemini API 무료 등급**: 입력과 출력이 사람의 검토와 제품 개선에 쓰일 수 있습니다. 개인정보, 비밀번호, 회사 내부 자료를 넣지 마세요.
 - **Vercel Hobby**: 개인적이고 상업적이지 않은 용도로만 쓸 수 있습니다.
