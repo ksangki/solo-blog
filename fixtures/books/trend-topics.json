@@ -1,0 +1,36 @@
+[
+  {
+    "week_start": "2026-11-02",
+    "title": "AI 코딩 에이전트가 쓴 테스트를 믿어도 될까",
+    "item_count": 2,
+    "cohesion": 0.91,
+    "sources": ["geeknews"],
+    "items": [
+      { "title": "AI 코딩 에이전트가 쓴 테스트를 믿어도 될까", "url": "https://blog.example.com/agent-tests", "source": "geeknews" },
+      { "title": "에이전트가 만든 테스트, 이렇게 검토합니다", "url": "https://blog.example.com/agent-test-review", "source": "geeknews" }
+    ]
+  },
+  {
+    "week_start": "2026-11-16",
+    "title": "에이전트가 만든 코드 리뷰에 사람이 남긴 말",
+    "item_count": 2,
+    "cohesion": 0.84,
+    "sources": ["geeknews", "velopers"],
+    "items": [
+      { "title": "에이전트가 만든 코드 리뷰에 사람이 남긴 말", "url": "https://blog.example.com/agent-code-review", "source": "velopers" },
+      { "title": "리뷰 없이 합친 코드가 돌아온 날", "url": "https://blog.example.com/merged-without-review", "source": "geeknews" }
+    ]
+  },
+  {
+    "week_start": "2026-11-30",
+    "title": "벡터 검색 결과가 이상할 때 먼저 볼 세 가지",
+    "item_count": 3,
+    "cohesion": 0.883,
+    "sources": ["geeknews", "velopers"],
+    "items": [
+      { "title": "Postgres에서 벡터 검색 인덱스를 처음 만들어 본 기록", "url": "https://blog.example.com/pgvector-first-index", "source": "geeknews" },
+      { "title": "벡터 검색 결과가 이상할 때 먼저 볼 세 가지", "url": "https://blog.example.com/vector-search-debug", "source": "velopers" },
+      { "title": "pgvector HNSW 인덱스에 메모리를 얼마나 줘야 하나", "url": "https://blog.example.com/hnsw-memory", "source": "geeknews" }
+    ]
+  }
+]

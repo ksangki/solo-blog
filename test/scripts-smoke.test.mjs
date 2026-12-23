@@ -31,3 +31,9 @@ test('trends --dry-run 이 가짜 임베딩으로 두 주제를 묶는다', () =
   assert.match(out, /묶음 2개, 혼자인 글 6건/);
   assert.match(out, /3건 \(유사도 [0-9.]+\) 벡터 검색/);
 });
+
+test('book --dry-run 이 연습 기록으로 요청하고, 연습용 책을 점검한다', () => {
+  const book = (...args) => execFileSync(process.execPath, ['scripts/book.mjs', ...args, '--dry-run'], { cwd: root, env, encoding: 'utf8' });
+  assert.match(book('request', '2026-11'), /2026-11 책 쓰기를 요청했습니다. 주제 3개/);
+  assert.match(book('check', '2026-11', 'fixtures/books/sample'), /점검을 통과했습니다/);
+});

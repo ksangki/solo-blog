@@ -58,6 +58,8 @@ export const DB_PROBES = [
   { table: 'posts', columns: 'style', label: 'posts.style 열', file: '003_post_style.sql' },
   { table: 'trends', columns: 'embedding', label: 'vector 확장과 trends.embedding 열', file: '004_trend_topics.sql' },
   { table: 'trend_topics', columns: 'id', label: 'trend_topics 표', file: '004_trend_topics.sql' },
+  // anon은 공개한 책만 읽지만, 표가 있으면 빈 목록이 돌아오므로 있는지 확인할 수 있습니다.
+  { table: 'books', columns: 'month', label: 'books 표', file: '005_books.sql' },
 ];
 
 // Supabase가 돌려준 오류를 사람 말로 바꿉니다. 오류 내용에 값이 섞일 수 있어 그대로 내보내지 않습니다.
@@ -115,6 +117,18 @@ export function judgeGemini(status) {
       ? 'Google AI Studio에서 키를 새로 만들어 .env.local 의 GEMINI_API_KEY 를 바꾸세요.'
       : '잠시 뒤 다시 해 보세요. 계속 안 되면 인터넷 연결을 확인하세요.';
   return result(false, `Gemini API 키 (응답 ${status || '없음'})`, fix);
+}
+
+// 단계별 안내(GEMINI.md)에서 각 항목을 처음 챙기는 단계. --step 1 이면 2단계 뒤의 항목은 아직 보지 않습니다.
+export const STEP = { node: 1, env: 3, gemini: 5, remote: 6, workflow: 8 };
+
+// '--step 3' 을 읽습니다. 없으면 모든 항목을 봅니다.
+export function parseStep(argv) {
+  const at = argv.indexOf('--step');
+  if (at === -1) return Infinity;
+  const step = Number(argv[at + 1]);
+  if (!Number.isInteger(step) || step < 1 || step > 10) throw new Error('--step 뒤에는 1부터 10까지의 단계 번호를 적어 주세요.');
+  return step;
 }
 
 export function formatResult(r) {

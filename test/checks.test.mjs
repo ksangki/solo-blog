@@ -10,6 +10,7 @@ import {
   judgeGemini,
   judgeProbe,
   nextStep,
+  parseStep,
   SCRIPT_ENV,
 } from '../scripts/lib/checks.mjs';
 
@@ -51,6 +52,25 @@ test('출력 형식과 다음에 할 일', () => {
   assert.equal(formatResult({ ok: true, label: 'A', fix: '' }), '✅ A');
   assert.equal(formatResult({ ok: false, label: 'B', fix: '이렇게' }), '❌ B\n   → 이렇게');
   assert.equal(nextStep([{ ok: true }, { ok: false, fix: '첫 번째 할 일' }, { ok: false, fix: '두 번째' }]), '다음에 할 일: 첫 번째 할 일');
+});
+
+test('단계 번호를 읽고, 없으면 모두 본다', () => {
+  assert.equal(parseStep(['node', 'doctor.mjs']), Infinity);
+  assert.equal(parseStep(['node', 'doctor.mjs', '--step', '3']), 3);
+  assert.throws(() => parseStep(['node', 'doctor.mjs', '--step']), /단계 번호/);
+  assert.throws(() => parseStep(['node', 'doctor.mjs', '--step', '11']), /단계 번호/);
+});
+
+test('--step 1 이면 아직 할 차례가 아닌 항목은 ❌로 보이지 않는다', () => {
+  const run = spawnSync(process.execPath, ['scripts/doctor.mjs', '--step', '1'], {
+    cwd: path.join(import.meta.dirname, '..'),
+    env: { PATH: process.env.PATH, SKIP_ENV_FILE: '1' },
+    encoding: 'utf8',
+    timeout: 30000,
+  });
+  assert.equal(run.status, 0);
+  assert.doesNotMatch(run.stdout, /❌/);
+  assert.match(run.stdout, /아직 할 차례가 아닌 항목/);
 });
 
 test('doctor는 환경 변수의 값을 어디에도 출력하지 않는다', () => {

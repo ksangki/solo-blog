@@ -11,6 +11,8 @@ supabase/.temp/
 supabase/.branches/
 # 로컬에서 GitHub Actions 실행 요약을 흉내 낼 때 생기는 파일(5장)
 summary.md
+# 책 재료(10장). 화면 코드 src/app/books 는 해당하지 않도록 맨 위 폴더만 뺍니다.
+/books/
 # next dev(Next.js 16.5)가 AI 코딩 도구용 안내 파일을 저절로 만듭니다. 저장소에는 넣지 않습니다.
 AGENTS.md
 # Antigravity 커넥터 설정(실제 파일). 예시는 .agents/*.example.json 에 있습니다.

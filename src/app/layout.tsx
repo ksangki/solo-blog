@@ -18,6 +18,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <nav>
             <Link href="/blog">블로그</Link>
             <Link href="/trends">트렌드</Link>
+            <Link href="/books">책</Link>
           </nav>
         </header>
         <main>{children}</main>

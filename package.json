@@ -17,7 +17,8 @@
     "write": "node scripts/write.mjs",
     "publish": "node scripts/publish.mjs",
     "trends": "node scripts/trends.mjs",
-    "doctor": "node scripts/doctor.mjs"
+    "doctor": "node scripts/doctor.mjs",
+    "book": "node scripts/book.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "2.119.2",

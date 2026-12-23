@@ -1317,6 +1317,69 @@ anon     : 2편 (화면에 보이는 글)
 RLS 확인: anon에게는 published 글만 보입니다.
 ```
 
+## ch10: 트렌드 기록으로 책 쓰기
+
+### 바꾼 파일
+
+| 파일 | 내용 |
+|------|------|
+| `supabase/migrations/005_books.sql` | `books` 표(달, 상태, 제목, 주소, 메모). anon은 공개한 책만 읽음 |
+| `scripts/lib/book.mjs` | 지난달과 그 달의 주 계산, 한 달치 마크다운, 집필 요청서, 다 쓴 책 폴더 점검(`checkBook`) |
+| `scripts/book.mjs` | `request` → `start` → `check` → `publish`, 그리고 `list`, `next` |
+| `.github/workflows/monthly.yml` | 매달 8일 08:10 KST에 지난달 책을 요청만 함 |
+| `src/lib/books.ts`, `src/app/books/page.tsx` | 공개한 책 목록 화면. 머리말에 "책" 링크 |
+| `fixtures/books/` | 연습용 한 달 기록(2026-11, 지어낸 글)과 손으로 만든 짧은 책 |
+| `test/book.test.mjs` | 날짜 계산, 요청서, 점검 테스트 11개. `scripts-smoke`에 1개 더함(합계 57개) |
+
+저술 하네스는 이 저장소에 들어 있지 않습니다. 원고, 그림, EPUB은 하네스 폴더에 생기고, 이 저장소에는 상태와 주소만 남습니다. 같은 하네스(v2.5.1)로 쓴 실제 책 8권의 폴더에 `check --dry-run`을 돌려 모두 통과하는 것을 확인했습니다(2026-12-23). 이 저장소가 만든 재료로 책을 처음부터 끝까지 쓰는 일은 아직 하지 않았습니다.
+
+### 실행 결과 (연습 모드, DB 없음)
+
+```text
+$ SKIP_ENV_FILE=1 MOCK_AI=1 npm run book -- request 2026-11 --dry-run
+[책] --dry-run: DB에 쓰지 않았습니다(2026-11 → queued).
+[책] 2026-11 책 쓰기를 요청했습니다. 주제 3개
+$ SKIP_ENV_FILE=1 MOCK_AI=1 npm run book -- start 2026-11 --dry-run
+[책] --dry-run: DB에 쓰지 않았습니다(2026-11 → writing).
+[책] 재료를 만들었습니다: books/2026-11/trends.md (주제 3개), books/2026-11/brief.md
+[책] brief.md 의 저자와 독자를 고친 뒤, 저술 하네스 폴더에서 Claude Code를 열고 이렇게 부탁하세요.
+
+  /path/to/solo-blog-starter/books/2026-11/brief.md 를 읽고 그 요청대로 책을 써 줘. 책 폴더 이름은 trend-2026-11 로 하고, 기획안이 나오면 내 승인을 기다려 줘.
+$ SKIP_ENV_FILE=1 MOCK_AI=1 npm run book -- check 2026-11 fixtures/books/sample --dry-run
+[책] 테스트를 맡긴 뒤에: 출처 링크 1개, 그림 1개
+[책] --dry-run: DB에 쓰지 않았습니다(2026-11 → review).
+[책] 점검을 통과했습니다. 이제 사람이 처음부터 끝까지 읽을 차례입니다.
+```
+
+`--dry-run`은 DB에만 쓰지 않습니다. `start`는 이때도 `books/2026-11/`에 파일 두 개를 만듭니다(git에는 들어가지 않음).
+
+### 실행 결과 (로컬 DB, 연습 모드)
+
+초기화한 DB에서 `collect → trends` 뒤에 돌렸습니다(2026-12-23). 아직 끝나지 않은 12월이라 경고가 나옵니다.
+
+```text
+$ npm run book -- request 2026-12
+[책] 2026-12 은 마지막 주가 아직 끝나지 않았습니다. 지금까지의 기록만 들어갑니다.
+[책] 2026-12 책 쓰기를 요청했습니다. 주제 2개
+$ npm run book -- start 2026-12
+[책] 재료를 만들었습니다: books/2026-12/trends.md (주제 2개), books/2026-12/brief.md
+...
+$ npm run book -- check 2026-12 /tmp/booktest/trend-2026-12
+[책] 테스트를 맡긴 뒤에: 출처 링크 1개, 그림 1개
+  × 원고에 (사실 확인 필요) 표시가 1곳 남아 있습니다
+[책] 고칠 것이 1가지 있습니다. 고친 뒤 check 를 다시 돌리세요.
+$ npm run book -- check 2026-12 fixtures/books/sample
+[책] 테스트를 맡긴 뒤에: 출처 링크 1개, 그림 1개
+[책] 점검을 통과했습니다. 이제 사람이 처음부터 끝까지 읽을 차례입니다.
+$ npm run book -- publish 2026-12 https://example.com/trend-2026-12/
+[책] 2026-12 책을 /books 에 올렸습니다: https://example.com/trend-2026-12/
+$ npm run book -- list
+[책] 1권
+  2026-12  published  테스트를 맡긴 뒤에  https://example.com/trend-2026-12/
+```
+
+`publish` 전에는 anon 키로 `books`를 읽으면 빈 목록이고, 뒤에는 한 줄이 보입니다. anon 키로 넣으려 하면 `42501`(RLS 위반)로 막힙니다.
+
 ## 태그별 검증 결과
 
 태그마다 새 작업 트리에 체크아웃해 `npm ci && npm run build && npm test`, `npm audit`, 그리고 ch02부터는 로컬 Supabase를 그 태그의 마이그레이션으로 `db reset`한 뒤 연습 모드 전체 실행(check-db, collect, write, trends 중 그 태그에 있는 것, ch04부터는 `PUBLISH_MODE=draft`로 쓰고 `publish`로 공개까지)을 돌렸습니다(2026-12-06, Next.js 16.5.0, Node 26.13, macOS). 모두 통과했고 `npm audit`는 모든 태그에서 0건입니다. 전체 실행 출력은 위 장별 출력과 같았습니다.
@@ -1332,5 +1395,6 @@ RLS 확인: anon에게는 published 글만 보입니다.
 | ch07 | 36 | 0건 | 통과 |
 | ch08 | 45 | 0건 | 통과 |
 | ch09 | 45 | 0건 | 통과 |
+| ch10 | 57 | 0건 | 통과(2026-12-23) |
 
-화면 스크린샷(ch01, ch02, ch04, ch07 공개 전후, ch08)은 책 저장소의 `handson/screens/`에 있습니다.
+화면 스크린샷(ch01, ch02, ch04, ch07 공개 전후, ch08, ch10)은 책 저장소의 `handson/screens/`에 있습니다.

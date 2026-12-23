@@ -1,6 +1,6 @@
 # 비개발자판 시제품: 준비 점검
 
-> `easy-path` 브랜치의 시제품입니다. 태그 ch01~ch09에는 들어 있지 않습니다.
+> `easy-path` 브랜치의 시제품입니다. 태그 ch01~ch10에는 들어 있지 않습니다.
 
 설치와 설정이 맞는지 하나씩 확인해 주는 도구 두 가지입니다. 막히면 먼저 이것부터 돌려 보세요.
 
@@ -15,9 +15,11 @@
 
 ```bash
 npm run doctor               # 기본 점검
+npm run doctor -- --step 1   # 1단계까지 필요한 것만 점검(1~10)
 npm run doctor -- --online   # Gemini 키도 실제로 한 번 확인(연습 모드 MOCK_AI=1 이면 건너뜀)
 ```
 
+- `--step` 없이 처음 돌리면 아직 할 차례가 아닌 것까지 ❌로 나옵니다. 1단계에서는 7개(`.env.local`, Supabase 값 셋, Gemini 키, Supabase 연결, GitHub 원격)가 정상입니다. `--step 1`을 붙이면 지금 단계에 필요한 것만 봅니다.
 - 걸린 항목마다 `→` 다음 줄에 고칠 방법이 나옵니다.
 - 마지막 줄 "다음에 할 일"은 처음 걸린 항목의 고칠 방법입니다. 위에서부터 하나씩 고치고 다시 돌리면 됩니다.
 - 걸린 것이 하나라도 있으면 종료 코드가 1입니다.
@@ -50,6 +52,7 @@ MOCK_AI=1 npm run doctor
 ✅ posts.style 열
 ✅ vector 확장과 trends.embedding 열
 ✅ trend_topics 표
+✅ books 표
 ✅ GitHub 원격 저장소 연결됨 (지금 브랜치 easy-path)
 ✅ .github/workflows/daily.yml (매일 자동 실행)
 
@@ -108,6 +111,7 @@ MOCK_AI=1 npm run doctor
 ✅ vector 확장과 trends.embedding 열
 ❌ trend_topics 표: 없음
    → Supabase의 SQL Editor에서 supabase/migrations/004_trend_topics.sql 내용을 붙여 넣고 Run 을 누르세요.
+✅ books 표
 ✅ GitHub 원격 저장소 연결됨 (지금 브랜치 easy-path)
 ✅ .github/workflows/daily.yml (매일 자동 실행)
 
@@ -158,9 +162,10 @@ SETUP_PAGE=1: 200
 ### 시작하기 전에
 
 - **개인 Google 계정**으로 로그인합니다. 회사·학교(Workspace) 계정은 쓰지 않고, 회사 자료는 넣지 않습니다. Antigravity는 만 18세 이상만 쓸 수 있습니다.
-- **데이터 사용:** 약관에 따르면 대화와 사용 기록은 저장되어 Google의 제품과 기계 학습 기술을 평가·개발·개선하는 데 쓰이고, Google 직원과 계약자가 볼 수 있습니다. 원하지 않으면 설정에서 데이터 사용 방식을 바꿀 수 있다고 되어 있습니다(약관은 "navigate to settings"라고만 적어 메뉴 위치는 확인하지 못했습니다). 그래서 키·비밀번호는 대화창에 붙여 넣지 않습니다.
-- **무료 한도:** 무료 개인 요금제는 한 주 단위로 채워지는 한도가 있습니다. 한도의 숫자는 공개되어 있지 않고, 한도는 바뀔 수 있다고 적혀 있습니다. 다 쓰면 다음 주까지 기다리거나 유료로 올려야 하니 실습을 한 주에 몰아서 하지 마세요.
-- **권한 프리셋은 Default**로 둡니다. Turbo(모든 명령을 묻지 않고 실행)와 원격 에이전트는 쓰지 않습니다. Permissions의 Deny 규칙에 `command(rm -rf)`, `command(sudo)`를 넣어 두면 더 안전합니다.
+- **데이터 사용:** 약관에 따르면 대화와 사용 기록은 저장되어 Google의 제품과 기계 학습 기술을 평가·개발·개선하는 데 쓰이고, Google 직원과 계약자가 볼 수 있습니다. 왼쪽 아래 사용자 이름 → Account → General의 "Enable telemetry"는 끕니다. 2026-12-10에 화면을 열어 봤을 때 대화 내용의 사용을 끄는 항목은 따로 찾지 못했습니다. 대화 내용은 개선에 쓰일 수 있다고 보고 키·비밀번호·개인 정보를 넣지 않습니다.
+- **무료 한도:** 화면에는 "Antigravity Starter Quota"로 나옵니다(2026-12-10). 무료 개인 요금제는 한 주 단위로 채워지는 한도가 있습니다. 한도의 숫자는 공개되어 있지 않고, 한도는 바뀔 수 있다고 적혀 있습니다. 다 쓰면 다음 주까지 기다리거나 유료로 올려야 하니 실습을 한 주에 몰아서 하지 마세요.
+- **권한 프리셋은 "Request Review"**(처음 값)로 둡니다. Settings → General → Global Permissions에 있습니다. Turbo(모든 명령을 묻지 않고 실행)와 원격 에이전트는 쓰지 않습니다. 같은 화면의 Tool permissions → Open에서 Deny 규칙에 `command(rm -rf)`, `command(sudo)`를 넣어 두면 더 안전합니다.
+- **알림:** 처음 열 때 Notification Preferences 안내가 뜨면 켜 둡니다. 승인을 기다린다는 알림이 여기로 옵니다.
 - **승인 창**이 뜨면 명령의 첫 단어와 무엇을 하려는지 한 줄 읽고 누릅니다. 지우기(`rm`, `DROP`, `delete`)와 처음 보는 주소로 무언가를 보내는 동작은 거절합니다.
 
 ### 안내 파일: GEMINI.md
@@ -183,7 +188,7 @@ Antigravity는 저장소 맨 위의 `AGENTS.md`나 `GEMINI.md`를 머리말 없�
 4. 테이블을 만드는 동안 에이전트가 도구를 쓸 때마다 승인 창이 뜹니다. 무엇을 하는지 읽고 누릅니다.
 5. `npm run doctor`에서 표와 열이 모두 ✅이면, `.agents/mcp_config.readonly.example.json`의 내용으로 `.agents/mcp_config.json`을 바꿔 읽기 전용(`read_only=true`)으로 돌립니다. 이때 예시의 `YOUR_PROJECT_REF`도 2단계처럼 내 프로젝트 ID로 다시 바꿉니다.
 
-설정 파일을 화면에서 열려면: 앱은 사이드바 Customizations → Installed → MCP Servers, IDE는 에이전트 창 위의 ··· → MCP Servers → Manage MCP Servers → View raw config.
+설정 파일을 화면에서 열려면: 문서에는 앱의 사이드바 Customizations → Installed → MCP Servers라고 적혀 있지만, 2026-12-10에 연 앱의 왼쪽 메뉴는 New Conversation · Automations · Plugins · Settings였고 그 이름이 없었습니다. Plugins와 Settings 안을 찾아보고, 없으면 위의 파일을 직접 고칩니다. IDE는 에이전트 창 위의 ··· → MCP Servers → Manage MCP Servers → View raw config.
 
 Supabase 문서의 주의(원문 요약): 커넥터는 내 개발자 권한으로 움직이고, 위험한 SQL을 묻는 확인은 모든 경우를 잡지 못하며, 데이터 속 지시문을 막는 장치도 완전하지 않습니다. 도구 실행마다 사람이 승인하는 설정을 켜 둡니다. 커넥터에는 서비스 롤 키를 돌려주는 도구가 없습니다.
 
@@ -212,20 +217,22 @@ Supabase 문서의 주의(원문 요약): 커넥터는 내 개발자 권한으�
 
 ### 단계별 안내
 
+저장소 폴더를 연 뒤 New Conversation에 아래 문장을 그대로 넣으면 됩니다. 사람이 앱에서 끝까지 해 본 것은 1·2단계입니다(2026-12-10). 3단계부터는 스크립트와 화면만 확인했고, 앱에서 말로 맡겨 본 기록은 없습니다.
+
 웹 화면 메뉴 이름은 2026-12-07 기준으로 적었고, Antigravity 외 서비스의 메뉴는 이번에 화면으로 다시 확인하지 않았습니다. 이름이 다르면 비슷한 메뉴를 찾으세요.
 
 #### 1. 준비
 
 - 에이전트에게 이렇게 말하세요
-  - 「이 저장소를 내 컴퓨터에서 돌릴 준비가 됐는지 확인해 줘. 필요한 걸 설치하고 npm run doctor 결과를 보여 줘.」
+  - 「이 저장소를 내 컴퓨터에서 돌릴 준비가 됐는지 확인해 줘. 필요한 걸 설치하고 npm run doctor -- --step 1 결과를 보여 줘.」
 - 웹 화면에서 할 일: nodejs.org에서 LTS 버전 설치(22.18 이상).
-- 확인: `npm run doctor`에서 Node와 패키지 설치가 ✅.
+- 확인: `npm run doctor -- --step 1`에서 Node와 패키지 설치가 ✅.
 
 #### 2. 로컬 실행
 
 - 에이전트에게 이렇게 말하세요
   - 「블로그를 내 컴퓨터에서 띄워 줘. 열 주소를 알려 주고, 샘플 글이 보이는지 같이 확인하자.」
-- 웹 화면에서 할 일: 없음. 브라우저로 http://localhost:3000 을 엽니다.
+- 웹 화면에서 할 일: 없음. 에이전트가 앱 오른쪽에 브라우저를 열어 http://localhost:3000 을 보여 줍니다. 그 창의 빨간 Stop은 에이전트의 브라우저 조작을 멈추는 단추입니다.
 - 확인: 첫 화면과 `/blog`에 샘플 글 2편.
 
 #### 3. Supabase
@@ -237,7 +244,7 @@ Supabase 문서의 주의(원문 요약): 커넥터는 내 개발자 권한으�
   - supabase.com에서 새 프로젝트 만들기(무료 요금제).
   - Project Settings → API(또는 API Keys)에서 Project URL, anon(publishable) 키, service_role(secret) 키를 확인하고, `.env.example`을 복사한 `.env.local`에 **직접** 붙여 넣기. 대화창에는 붙이지 않습니다.
   - 커넥터를 쓰지 않는다면: 왼쪽 메뉴 SQL Editor에서 `supabase/migrations/` 파일 내용을 번호 순서대로 붙여 넣고 Run.
-- 확인: `npm run doctor`에서 Supabase 연결, 표·열, vector 확장이 모두 ✅.
+- 확인: `npm run doctor -- --step 3`에서 Supabase 연결, 표·열, vector 확장이 모두 ✅.
 
 #### 4. 첫 글(연습 모드)
 
@@ -245,7 +252,7 @@ Supabase 문서의 주의(원문 요약): 커넥터는 내 개발자 권한으�
   - 「키 없이 연습 모드로 소식을 모으고 글을 한 편 써 줘. 초안으로 저장해서 내가 먼저 읽을 수 있게 해 줘.」(에이전트는 `MOCK_AI=1`, `PUBLISH_MODE=draft`로 실행합니다)
   - 「초안 목록을 보여 주고, 내가 고른 글을 공개해 줘.」(`npm run publish`)
 - 웹 화면에서 할 일: 없음.
-- 확인: `npm run doctor` 모두 ✅, 공개한 뒤 `/blog`에 글이 보임.
+- 확인: `npm run doctor -- --step 4` 모두 ✅, 공개한 뒤 `/blog`에 글이 보임.
 
 #### 5. 실제 키
 
@@ -259,7 +266,7 @@ Supabase 문서의 주의(원문 요약): 커넥터는 내 개발자 권한으�
 - 에이전트에게 이렇게 말하세요
   - 「GitHub에 빈 공개 저장소를 만들었어. 주소는 https://github.com/내-이름/solo-blog-starter 야. 올리기 전에 git status 를 보여 주고 .env.local 이 없는지 확인한 다음 올려 줘.」
 - 웹 화면에서 할 일: github.com 오른쪽 위 + → New repository에서 빈 공개 저장소 만들기(README 추가 없이). 처음 `git push`할 때 브라우저 로그인 창이 뜨면 로그인.
-- 확인: `npm run doctor`에서 GitHub 원격 ✅.
+- 확인: `npm run doctor -- --step 6`에서 GitHub 원격 ✅.
 
 #### 7. Vercel
 
@@ -288,6 +295,16 @@ Supabase 문서의 주의(원문 요약): 커넥터는 내 개발자 권한으�
   - 「이번 주 모은 소식을 주제별로 묶어서 기록해 줘. 연습 모드로 먼저 해 보고 결과를 설명해 줘.」
 - 웹 화면에서 할 일: 없음. 블로그의 `/trends`에서 주를 골라 봅니다.
 - 확인: `npm run doctor`에서 vector 확장과 trend_topics 표 ✅, `/trends`에 주제가 보임.
+
+#### 10. 책(선택)
+
+이 단계의 글쓰기에는 Claude Code가 필요하고, Claude Code는 유료 계정이 있어야 합니다(code.claude.com/docs/en/setup, 2026-12-23 확인). 없으면 9단계에서 멈춰도 블로그는 그대로 돕니다.
+
+- 에이전트에게 이렇게 말하세요
+  - 「지난달 트렌드 기록으로 책 쓸 준비를 해 줘. 요청을 등록하고 시작한 다음, 만들어진 brief.md 를 내가 고칠 수 있게 열어 줘.」(`npm run book -- request`, `npm run book -- start <달>`)
+  - 「책이 다 됐어. 원고 폴더를 점검해 줘. 공개는 내가 읽고 나서 말할게.」(`npm run book -- check <달> <폴더>`)
+- 웹 화면에서 할 일: 없음. 글쓰기는 `start`가 마지막에 보여 준 문장을 Claude Code에 붙여 넣어 맡깁니다.
+- 확인: `npm run book -- list`에서 그 달이 검토 대기로 보임. 공개한 뒤 `/books`에 책이 보임.
 
 ### 막혔을 때
 
